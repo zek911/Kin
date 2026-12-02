@@ -1,0 +1,2030 @@
+<!doctype html><html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0b6b55"><style>[hidden]:not([hidden=until-found i]){display:none!important}img{max-width:100%}</style><title>Kin</title>
+
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,500;8..60,600;8..60,700&display=swap">
+<style>
+/* Kin: a household ledger dressed as banknote paper. Cream ground, deep green ink, clay red for attention.
+   One bold object: the balance note with its guilloche rosette. Motion: paper settles, metal flies. */
+:root{
+  --bg:#efeadc; --surface:#fffdf8; --surface-2:#f2eddf; --sunk:#e7e0cd; --line:#d8cfb8; --line-2:#bdb396;
+  --text:#13251f; --muted:#55645c;
+  --brand:#0b6b55; --brand-ink:#ffffff; --tint:#dcebe2;
+  --clay:#a63a25; --clay-tint:#f3ded6; --blue:#285ba3; --blue-tint:#dde7f4;
+  --note:#d6e6db; --note-ink:#0f2b23; --note-line:rgba(11,107,85,.35); --guil:rgba(11,107,85,.30);
+  --coin-a:#f1f5f3; --coin-b:#b6c5bf; --coin-c:#7d9189; --coin-edge:#667a72; --coin-ink:#27453b;
+  --f-ui:'Instrument Sans',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+  --f-num:'Source Serif 4','Iowan Old Style','Palatino Linotype',Georgia,serif;
+  --ease:cubic-bezier(.16,1,.3,1);
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0c1613; --surface:#13211d; --surface-2:#1a2d27; --sunk:#0f1b17; --line:#2a4239; --line-2:#3d5b4f;
+  --text:#e9f0ea; --muted:#9db1a6;
+  --brand:#5fcfac; --brand-ink:#062019; --tint:#1d3b32;
+  --clay:#ff9a80; --clay-tint:#3b2420; --blue:#93b8f0; --blue-tint:#1d2b44;
+  --note:#16322a; --note-ink:#e4f2ea; --note-line:rgba(95,207,172,.38); --guil:rgba(95,207,172,.26);
+  --coin-a:#e3ece8; --coin-b:#a1b4ad; --coin-c:#6f857d; --coin-edge:#586d65; --coin-ink:#1c332b;
+  color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0c1613; --surface:#13211d; --surface-2:#1a2d27; --sunk:#0f1b17; --line:#2a4239; --line-2:#3d5b4f;
+  --text:#e9f0ea; --muted:#9db1a6;
+  --brand:#5fcfac; --brand-ink:#062019; --tint:#1d3b32;
+  --clay:#ff9a80; --clay-tint:#3b2420; --blue:#93b8f0; --blue-tint:#1d2b44;
+  --note:#16322a; --note-ink:#e4f2ea; --note-line:rgba(95,207,172,.38); --guil:rgba(95,207,172,.26);
+  --coin-a:#e3ece8; --coin-b:#a1b4ad; --coin-c:#6f857d; --coin-edge:#586d65; --coin-ink:#1c332b;
+  color-scheme:dark}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;accent-color:var(--brand)}
+body{margin:0;background:var(--bg);color:var(--text);font-family:var(--f-ui);font-size:16px;line-height:1.5;min-height:100%;overflow-x:hidden;caret-color:var(--brand)}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:40;background:var(--bg)}
+::selection{background:var(--tint);color:var(--text)}
+html{scrollbar-color:var(--line-2) var(--bg)}
+h1,h2,h3,p{margin:0}
+h2{font:600 24px/1.15 var(--f-num);letter-spacing:-.01em}
+h3{font:600 17px/1.25 var(--f-ui)}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--brand);outline-offset:2px;border-radius:8px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.wrap{max-width:1120px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.muted{color:var(--muted)}
+.ico{width:1em;height:1em;display:inline-block;vertical-align:-.14em;flex:none}
+svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.money{display:inline-flex;align-items:center;gap:.28em;font:600 1em/1 var(--f-num);font-variant-numeric:tabular-nums lining-nums;white-space:nowrap}
+.money .ico{font-size:1.05em}
+.num{font-variant-numeric:tabular-nums lining-nums}
+
+/* top bar */
+.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:30;background:color-mix(in srgb,var(--bg) 88%,transparent);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border-bottom:1px solid transparent;transition:border-color .3s var(--ease)}
+.top.scrolled{border-bottom-color:var(--line)}
+.top .wrap{display:flex;align-items:center;gap:12px;min-height:60px}
+.brand{text-decoration:none;display:flex;align-items:center;gap:9px;font:700 26px/1 var(--f-num);letter-spacing:-.02em;color:var(--text)}
+.brand .ico{font-size:30px}
+.grow{flex:1}
+.col{min-width:0}
+.pill{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:4px 14px 4px 10px;border-radius:999px;background:var(--surface);border:1px solid var(--line);font:600 18px/1 var(--f-num);font-variant-numeric:tabular-nums lining-nums;cursor:default;transition:border-color .3s var(--ease),box-shadow .3s var(--ease)}
+.pill .ico{font-size:22px}
+.top.scrolled .pill{border-color:var(--line-2)}
+.pill.bump-up{animation:bumpUp .7s var(--ease)}
+.pill.bump-down{animation:bumpDown .7s var(--ease)}
+@keyframes bumpUp{0%{transform:scale(1)}25%{transform:scale(1.1);border-color:var(--brand);box-shadow:0 0 0 4px var(--tint)}100%{transform:scale(1)}}
+@keyframes bumpDown{0%{transform:scale(1)}25%{transform:scale(.94);border-color:var(--clay);box-shadow:0 0 0 4px var(--clay-tint)}100%{transform:scale(1)}}
+.me{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 4px;background:none;border:0;cursor:pointer;border-radius:999px}
+@media (max-width:439px){.me .nm{display:none}}
+.me .nm{max-width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+.av{display:inline-grid;place-items:center;width:var(--a,36px);height:var(--a,36px);border-radius:50%;background:var(--c,#667);color:var(--k,#fff);font:700 calc(var(--a,36px)*.46)/1 var(--f-num);flex:none}
+.av.sys{background:var(--sunk);color:var(--text);border:1px solid var(--line)}
+
+/* shell + nav */
+.shell{display:grid;grid-template-columns:minmax(0,1fr);gap:24px;padding-top:20px;padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))}
+.nav{position:fixed;left:0;right:0;bottom:0;z-index:30;display:flex;justify-content:space-around;gap:2px;background:color-mix(in srgb,var(--surface) 94%,transparent);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-top:1px solid var(--line);padding:6px max(8px,env(safe-area-inset-right,0px)) calc(6px + env(safe-area-inset-bottom,0px)) max(8px,env(safe-area-inset-left,0px))}
+.nav .ind{position:absolute;left:0;top:0;border-radius:14px;background:var(--tint);transition:transform .5s var(--ease),width .5s var(--ease),height .5s var(--ease);pointer-events:none;z-index:0}
+.nav a{position:relative;z-index:1;flex:1;max-width:96px;display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 4px 6px;border-radius:14px;color:var(--muted);text-decoration:none;font-size:12.5px;font-weight:600;transition:color .25s var(--ease)}
+.nav a:hover{color:var(--text)}
+.nav a[aria-current="page"]{color:var(--brand)}
+.nav a svg{transition:transform .45s var(--ease)}
+.nav a[aria-current="page"] svg{transform:translateY(-1px) scale(1.08)}
+.dot{position:absolute;top:6px;right:calc(50% - 20px);min-width:16px;height:16px;padding:0 4px;border-radius:999px;background:var(--clay);color:var(--bg);font-size:11px;font-weight:700;line-height:16px;text-align:center}
+@media (min-width:960px){
+  .shell{grid-template-columns:200px minmax(0,1fr);padding-bottom:64px;gap:32px;align-items:start}
+  .nav{position:sticky;top:calc(84px + env(safe-area-inset-top,0px));left:auto;right:auto;bottom:auto;flex-direction:column;justify-content:flex-start;gap:6px;background:none;border:0;padding:0;backdrop-filter:none;-webkit-backdrop-filter:none}
+  .nav a{flex:none;max-width:none;flex-direction:row;gap:12px;padding:12px 14px;font-size:16px}
+  .dot{position:static;margin-left:auto}
+}
+
+/* panels, buttons, chips */
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:18px}
+.card>h2,.card>.hd{margin-bottom:14px}
+.hd{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.stack{display:grid;gap:16px;min-width:0;align-content:start}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.btn{position:relative;overflow:hidden;white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:10px 20px;border:0;border-radius:12px;font-weight:600;font-size:16px;cursor:pointer;color:var(--bg);background:var(--text);transition:transform .55s var(--ease),filter .2s,box-shadow .2s;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+.btn:hover{filter:brightness(1.12)}
+.btn:active{transform:scale(.965);transition-duration:.07s}
+.btn.pri{background:var(--brand);color:var(--brand-ink)}
+.btn.pri:hover{filter:brightness(1.08)}
+.btn.ghost{background:transparent;color:var(--text);box-shadow:inset 0 0 0 1.5px var(--line-2)}
+.btn.ghost:hover{box-shadow:inset 0 0 0 1.5px var(--text);filter:none}
+.btn.quiet{background:var(--surface-2);color:var(--text);box-shadow:inset 0 0 0 1px var(--line)}
+.btn.quiet:hover{filter:none;background:var(--sunk)}
+.btn.danger{background:transparent;color:var(--clay);box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--clay) 55%,transparent)}
+.btn.danger:hover{filter:none;background:var(--clay-tint)}
+.btn.sm{min-height:40px;padding:6px 14px;font-size:14.5px;border-radius:10px}
+.btn[disabled],.btn[aria-disabled="true"]{opacity:.45;cursor:not-allowed;transform:none;filter:none}
+.rip{position:absolute;border-radius:50%;background:currentColor;opacity:.2;transform:scale(0);animation:rip .7s var(--ease) forwards;pointer-events:none}
+@keyframes rip{to{transform:scale(1);opacity:0}}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:2px 10px;border-radius:999px;background:color-mix(in srgb,currentColor 11%,transparent);font-size:13px;font-weight:600;line-height:1.5;white-space:nowrap}
+.chip.open,.chip.paid{color:var(--brand)}.chip.taken{color:var(--blue)}.chip.review{color:var(--clay)}.chip.off{color:var(--muted)}
+.seg{position:relative;display:inline-flex;gap:2px;padding:4px;border-radius:12px;background:var(--surface-2);border:1px solid var(--line);max-width:100%;overflow-x:auto;scrollbar-width:none}
+.seg::-webkit-scrollbar{display:none}
+.seg .thumb{position:absolute;left:0;top:4px;bottom:4px;border-radius:9px;background:var(--surface);box-shadow:0 0 0 1px var(--line-2),0 1px 2px rgba(0,0,0,.08);pointer-events:none}
+.seg button{position:relative;z-index:1;border:0;background:none;color:var(--muted);padding:8px 14px;border-radius:9px;font-weight:600;cursor:pointer;white-space:nowrap;min-height:40px;transition:color .25s var(--ease)}
+.seg button:hover{color:var(--text)}
+.seg button[aria-pressed="true"]{color:var(--text)}
+.up{color:var(--brand)}.down{color:var(--clay)}
+.empty{padding:28px 12px;text-align:center;color:var(--muted)}
+.empty h3{color:var(--text);margin-bottom:6px}
+.banner{margin:0 0 16px;padding:12px 14px;border-radius:12px;border:1px solid var(--line-2);background:var(--surface-2);font-size:15px}
+.banner.bad{border-color:color-mix(in srgb,var(--clay) 60%,transparent);background:var(--clay-tint)}
+
+/* the balance note */
+.note{position:relative;isolation:isolate;overflow:hidden;border-radius:16px;background:var(--note);color:var(--note-ink);padding:26px 26px 24px;min-height:206px;display:flex;align-items:center}
+.note::before{content:"";position:absolute;inset:8px;border:1px solid var(--note-line);border-radius:10px;pointer-events:none}
+.guil{position:absolute;z-index:-1;inset:-40% -12% -40% 34%;transform:translateY(var(--py,0px));
+  background:repeating-radial-gradient(circle at 26% 50%,transparent 0 5px,var(--guil) 5px 6px),repeating-radial-gradient(circle at 60% 50%,transparent 0 5px,var(--guil) 5px 6px);
+  -webkit-mask:linear-gradient(90deg,transparent,#000 42%);mask:linear-gradient(90deg,transparent,#000 42%)}
+.note-in{position:relative;min-width:0}
+.note-lbl{font-size:15px;font-weight:500;opacity:.78}
+.note-bal{display:flex;align-items:center;gap:.16em;font:700 clamp(56px,15vw,92px)/1.02 var(--f-num);letter-spacing:-.02em;font-variant-numeric:tabular-nums lining-nums;min-width:4ch}
+.note-bal .ico{font-size:.5em}
+.note-pay{font:italic 500 18px/1.3 var(--f-num);opacity:.82;margin-top:2px}
+.note-sub{margin-top:10px;display:flex;gap:16px;flex-wrap:wrap;font-size:15px;opacity:.85}
+.note-sub b{font-weight:700}
+.medal{position:absolute;right:30px;top:50%;margin-top:-48px;width:96px;height:96px;font-size:96px;display:none}
+.medal::before{content:"";position:absolute;inset:-12px;border-radius:50%;border:1px solid var(--note-line)}
+.medal::after{content:"";position:absolute;inset:-22px;border-radius:50%;border:1px dashed var(--note-line)}
+@media (min-width:560px){.medal{display:block}}
+.note.enter{animation:noteIn .9s var(--ease) both}
+.note.enter .guil{animation:guilIn 1.4s var(--ease) both}
+@keyframes noteIn{from{opacity:0;transform:translateY(18px) scale(.985)}}
+@keyframes guilIn{from{opacity:0;transform:translateY(var(--py,0px)) scale(1.18)}}
+.actions{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-top:16px}
+.actions .btn{width:100%}
+.grid2{display:grid;gap:16px;margin-top:16px;grid-template-columns:minmax(0,1fr)}
+@media (min-width:760px){.grid2{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr)}}
+@media (max-width:559px){.note{padding:22px 20px 20px;min-height:0}.actions{grid-template-columns:1fr 1fr}.actions .btn{padding:10px 12px}.actions .btn:first-child:nth-last-child(3){grid-column:1/-1}}
+
+/* coin */
+.coin{width:var(--s);height:var(--s);perspective:calc(var(--s)*6);position:relative;flex:none}
+.coin .spin{position:absolute;inset:0;transform-style:preserve-3d;will-change:transform}
+.coin .face,.coin .sl{position:absolute;inset:0;border-radius:50%}
+.coin .face{backface-visibility:hidden;-webkit-backface-visibility:hidden;display:grid;place-items:center;color:var(--coin-ink);background:radial-gradient(circle at 32% 24%,var(--coin-a),var(--coin-b) 58%,var(--coin-c));box-shadow:inset 0 0 0 calc(var(--s)*.035) var(--coin-edge),inset 0 0 0 calc(var(--s)*.06) color-mix(in srgb,var(--coin-a) 70%,transparent)}
+.coin .fr{transform:translateZ(calc(var(--s)*.036))}
+.coin .bk{transform:rotateX(180deg) translateZ(calc(var(--s)*.036))}
+.coin .sl{background:var(--coin-edge);transform:translateZ(calc(var(--k)*var(--s)*.0075))}
+.coin .glyph{font:700 calc(var(--s)*.52)/1 var(--f-num);text-shadow:0 calc(var(--s)*.008) 0 color-mix(in srgb,var(--coin-a) 90%,transparent)}
+.coin .mark{width:48%;height:48%;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 1px 0 color-mix(in srgb,var(--coin-a) 90%,transparent))}
+.coin .fr::after,.coin .bk::after{content:"";position:absolute;inset:0;border-radius:50%;background:linear-gradient(115deg,transparent 30%,rgba(255,255,255,.5) 48%,transparent 62%);background-size:260% 100%;background-position:var(--sh,50%) 0;pointer-events:none;mix-blend-mode:soft-light}
+.fc{position:fixed;left:0;top:0;width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:50%;pointer-events:none;z-index:95;background:radial-gradient(circle at 32% 24%,var(--coin-a),var(--coin-b) 58%,var(--coin-c));box-shadow:inset 0 0 0 2px var(--coin-edge);will-change:transform,opacity}
+
+/* ledger rows */
+.list{display:grid;gap:0;margin:0;padding:0;list-style:none}
+.ent{display:flex;align-items:center;gap:12px;padding:11px 6px;margin:0 -6px;min-width:0;transition:background-color .25s var(--ease)}
+.ent:hover{background:var(--surface-2)}
+.ent+.ent{border-top:1px solid var(--line)}
+.ent .tx{min-width:0;flex:1}
+.ent .tx b{display:block;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ent .tx small{display:block;color:var(--muted);font-size:13.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ent .amt{font:600 17px/1.2 var(--f-num);font-variant-numeric:tabular-nums lining-nums;text-align:right;white-space:nowrap}
+.ent .amt small{display:block;color:var(--muted);font:400 12.5px/1.3 var(--f-ui)}
+
+/* allowance */
+.weeks{display:flex;gap:6px;margin:12px 0}
+.weeks i{flex:1;height:8px;border-radius:4px;background:var(--sunk)}
+.weeks i.on{background:var(--brand)}
+.allow-amt{font:700 38px/1 var(--f-num);display:flex;align-items:center;gap:.2em;margin:10px 0 6px}
+.allow-amt .ico{font-size:.55em}
+
+/* IOUs */
+.iou{display:grid;gap:10px;padding:12px 0}
+.iou+.iou{border-top:1px solid var(--line)}
+.iou .top2{display:flex;gap:12px;align-items:center;min-width:0}
+.iou .tx{min-width:0;flex:1}
+.iou .tx b{display:block;font-weight:600}
+.iou .tx small{display:block;color:var(--muted);font-size:13.5px}
+.iou .acts{display:flex;gap:8px;flex-wrap:wrap}
+.quote{padding:12px 14px;border-radius:10px;background:var(--tint);font-size:15px}
+.quote b{font-family:var(--f-num);font-size:1.1em}
+
+/* tickets (jobs + perks) */
+.tix{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr))}
+.tk{--stub:96px;position:relative;display:grid;grid-template-columns:var(--stub) minmax(0,1fr);background:var(--surface);border-radius:14px;
+  -webkit-mask:radial-gradient(circle 10px at var(--stub) 0,#0000 97%,#000) top/100% 51% no-repeat,radial-gradient(circle 10px at var(--stub) 100%,#0000 97%,#000) bottom/100% 51% no-repeat;
+  mask:radial-gradient(circle 10px at var(--stub) 0,#0000 97%,#000) top/100% 51% no-repeat,radial-gradient(circle 10px at var(--stub) 100%,#0000 97%,#000) bottom/100% 51% no-repeat}
+.tk-w{filter:drop-shadow(0 0 0 var(--line))}
+.tk .stub{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:14px 8px;background:var(--surface-2);text-align:center;transition:background-color .3s var(--ease)}
+.tk .stub .v{font:700 30px/1 var(--f-num);font-variant-numeric:tabular-nums lining-nums;color:var(--brand)}
+.tk .stub .ico{font-size:18px}
+.tk .stub small{color:var(--muted);font-size:12.5px}
+.tk .bd{padding:14px 16px;border-left:2px dashed var(--line-2);display:grid;gap:8px;align-content:start;min-width:0;box-shadow:inset 0 0 0 1px var(--line)}
+.tk .bd p{color:var(--muted);font-size:15px;overflow-wrap:anywhere}
+.tk .bd h3{overflow-wrap:anywhere}
+.tk .meta{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:14px;color:var(--muted)}
+.tk.mine .stub{background:var(--tint)}
+.tk.need .stub{background:var(--clay-tint)}
+.tk.need .stub .v{color:var(--clay)}
+.tk .acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:2px}
+
+/* auctions */
+.lots{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr))}
+.lot{display:grid;gap:10px;padding:16px;border:1px solid var(--line);border-radius:14px;background:var(--surface);align-content:start;min-width:0}
+.lot h3{overflow-wrap:anywhere}
+.lot p.d{color:var(--muted);font-size:15px;overflow-wrap:anywhere}
+.lot .meta{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:14px;color:var(--muted)}
+.lot .bidrow{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;padding:12px 0 2px;border-top:1px dashed var(--line-2)}
+.lot .bid{font:700 36px/1 var(--f-num);font-variant-numeric:tabular-nums lining-nums;display:flex;align-items:center;gap:.18em}
+.lot .bid .ico{font-size:.55em}
+.lot small.lbl{display:block;color:var(--muted);font-size:13px;margin-bottom:4px}
+.lot .clock{font:600 20px/1 var(--f-num);font-variant-numeric:tabular-nums lining-nums;text-align:right;transition:color .4s var(--ease)}
+.lot.hot .clock{color:var(--clay)}
+.lot.hot{border-color:color-mix(in srgb,var(--clay) 50%,var(--line))}
+.lot .acts{display:flex;gap:8px;flex-wrap:wrap}
+
+/* forms */
+label.f{display:grid;gap:6px;font-weight:600;font-size:15px}
+input[type=text],input[type=number],textarea,select{width:100%;background:var(--surface);border:1px solid var(--line-2);border-radius:10px;padding:12px 14px;color:var(--text);min-height:46px;transition:border-color .2s,box-shadow .2s}
+input[type=number]{font-variant-numeric:tabular-nums lining-nums}
+input:focus,textarea:focus,select:focus{outline:none;border-color:var(--brand);box-shadow:0 0 0 3px var(--tint)}
+textarea{min-height:84px;resize:vertical}
+input::placeholder,textarea::placeholder{color:var(--muted);opacity:.7}
+.form{display:grid;gap:14px}
+.err{color:var(--clay);font-size:14.5px;min-height:1.2em}
+.hint{color:var(--muted);font-size:14px;font-weight:400}
+.pickers{display:grid;gap:8px;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));border:0;margin:0;padding:0}
+.pcard{position:relative;display:flex;align-items:center;gap:10px;padding:10px;border-radius:12px;border:1px solid var(--line-2);background:var(--surface);cursor:pointer;min-width:0;transition:background-color .25s var(--ease),border-color .25s var(--ease),box-shadow .25s var(--ease)}
+.pcard input{position:absolute;opacity:0;inset:0;cursor:pointer}
+.pcard span.n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+.pcard:hover{border-color:var(--text)}
+.pcard:has(input:checked){border-color:var(--brand);background:var(--tint);box-shadow:0 0 0 1px var(--brand)}
+.pcard:has(input:focus-visible){outline:2px solid var(--brand);outline-offset:2px}
+.swatches{display:flex;gap:10px;flex-wrap:wrap;border:0;margin:0;padding:0}
+.sw{position:relative;width:44px;height:44px;border-radius:50%;background:var(--c);cursor:pointer;transition:box-shadow .3s var(--ease),transform .3s var(--ease)}
+.sw input{position:absolute;opacity:0;inset:0;cursor:pointer}
+.sw:has(input:checked){box-shadow:0 0 0 3px var(--surface),0 0 0 5px var(--c)}
+.sw:has(input:focus-visible){outline:2px solid var(--brand);outline-offset:4px}
+.quick{display:flex;gap:8px;flex-wrap:wrap}
+
+/* casino */
+.cgrid{display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
+@media (max-width:559px){.stage{height:clamp(220px,calc(100dvh - 520px),296px);padding-bottom:50px}.stage .coin{--s:132px}.stage .floor{bottom:36px;width:120px;margin-left:-60px}}
+@media (min-width:960px){.cgrid{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);align-items:start}}
+.stage{position:relative;z-index:2;height:340px;border-radius:12px;background:var(--surface-2);border:1px solid var(--line);display:grid;place-items:end center;padding-bottom:62px;touch-action:manipulation}
+.stage::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:repeating-radial-gradient(circle at 50% calc(100% - 140px),transparent 0 9px,color-mix(in srgb,var(--brand) 13%,transparent) 9px 10px);-webkit-mask:radial-gradient(circle at 50% calc(100% - 140px),#000,transparent 72%);mask:radial-gradient(circle at 50% calc(100% - 140px),#000,transparent 72%)}
+.stage .coin{--s:150px;z-index:3}
+.stage .floor{position:absolute;left:50%;bottom:44px;width:150px;height:22px;margin-left:-75px;border-radius:50%;background:radial-gradient(closest-side,rgba(10,25,20,.38),transparent)}
+.power{margin:14px 0 0;display:grid;gap:6px}
+.power .track{position:relative;height:12px;border-radius:6px;background:var(--sunk);overflow:hidden;box-shadow:inset 0 0 0 1px var(--line)}
+.power .fill{position:absolute;inset:0;background:var(--brand);transform-origin:left;transform:scaleX(var(--p,0));transition:transform .12s linear}
+.power .ticks{position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 calc(10% - 1px),var(--surface-2) calc(10% - 1px) 10%)}
+.power small{color:var(--muted);font-size:13.5px;text-align:center}
+.result{min-height:3.4em;margin:12px 0 2px;text-align:center;font-size:16px;color:var(--muted)}
+.stamp{display:inline-block;font:700 30px/1 var(--f-num);font-variant-numeric:tabular-nums lining-nums;padding:6px 14px;border:2.5px solid currentColor;border-radius:8px;margin-bottom:6px;animation:stamp .55s var(--ease) both}
+.stamp.win{color:var(--brand)}.stamp.lose{color:var(--clay)}
+@keyframes stamp{0%{opacity:0;transform:scale(1.7) rotate(-9deg)}55%{opacity:1}100%{opacity:1;transform:scale(1) rotate(-2.5deg)}}
+.result .st{display:block;color:var(--text)}
+.sides{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}
+.side{display:flex;align-items:center;justify-content:center;gap:10px;min-height:56px;border-radius:12px;border:1.5px solid var(--line-2);background:var(--surface);font-weight:600;cursor:pointer;transition:background-color .25s var(--ease),border-color .25s var(--ease),transform .5s var(--ease)}
+.side:hover{border-color:var(--text)}
+.side:active{transform:scale(.97);transition-duration:.07s}
+.side[aria-pressed="true"]{border-color:var(--brand);background:var(--tint);box-shadow:0 0 0 1px var(--brand)}
+.side .coin{--s:28px}
+.side .coin .sl{display:none}
+.bets{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin:6px 0 14px}
+.bet{width:56px;height:56px;border-radius:50%;border:1.5px solid var(--line-2);background:var(--surface);cursor:pointer;font:600 18px/1 var(--f-num);font-variant-numeric:tabular-nums lining-nums;transition:background-color .25s var(--ease),border-color .25s var(--ease),color .25s var(--ease),transform .5s var(--ease)}
+.bet:hover{border-color:var(--text)}
+.bet:active{transform:scale(.93);transition-duration:.07s}
+.bet[aria-pressed="true"]{background:var(--brand);color:var(--brand-ink);border-color:var(--brand)}
+.bet[disabled]{opacity:.35;cursor:not-allowed}
+.tossbtn{width:100%;min-height:58px;font-size:18px;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:none}
+.recent{display:flex;gap:6px;align-items:center;justify-content:center;flex-wrap:wrap;margin-top:14px;color:var(--muted);font-size:14px}
+.recent i{width:12px;height:12px;border-radius:50%;background:var(--brand)}
+.recent i.l{background:var(--clay)}
+.sub2{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;color:var(--muted);font-size:14.5px;margin-top:8px}
+.pot{position:relative;border-radius:12px;background:var(--note);color:var(--note-ink);padding:22px 18px;text-align:center;overflow:hidden;margin-bottom:14px;isolation:isolate}
+.pot::before{content:"";position:absolute;inset:6px;border:1px solid var(--note-line);border-radius:8px;pointer-events:none}
+.pot .v{font:700 clamp(40px,9vw,58px)/1.1 var(--f-num);font-variant-numeric:tabular-nums lining-nums;display:inline-flex;gap:.2em;align-items:center}
+.pot .v .ico{font-size:.55em}
+.pot p.muted{color:inherit;opacity:.78}
+.stepper{display:flex;align-items:center;gap:10px;justify-content:center}
+.stepper output{font:700 26px/1 var(--f-num);min-width:2ch;text-align:center;font-variant-numeric:tabular-nums lining-nums}
+.stepper button{width:44px;height:44px;border-radius:50%;border:1.5px solid var(--line-2);background:var(--surface);cursor:pointer;display:grid;place-items:center;color:var(--text);transition:transform .5s var(--ease),border-color .25s var(--ease)}
+.stepper button:hover{border-color:var(--text)}
+.stepper button:active{transform:scale(.9);transition-duration:.07s}
+.duel{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
+.duel:last-of-type{border-bottom:0}
+.duel .tx{flex:1;min-width:0}
+.duel .tx small{display:block;color:var(--muted)}
+
+/* ranks */
+.ranks{display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
+@media (min-width:760px){.ranks{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)}}
+.rk{display:flex;align-items:center;gap:12px;padding:10px 4px;border-bottom:1px solid var(--line)}
+.rk:last-child{border-bottom:0}
+.rk .n{width:2ch;font:700 20px/1 var(--f-num);color:var(--muted);text-align:center;font-variant-numeric:tabular-nums lining-nums}
+.rk.first .n{color:var(--brand)}
+.rk .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+.rk .crown{color:var(--brand);width:20px;height:20px}
+
+/* modal, toast */
+#modal{position:fixed;inset:0;z-index:60;background:rgba(6,16,12,.55);display:grid;place-items:end center;animation:fade .25s var(--ease)}
+#modal[hidden]{display:none}
+#modal.out{animation:fadeOut .18s ease-in forwards}
+@keyframes fade{from{opacity:0}}
+@keyframes fadeOut{to{opacity:0}}
+.sheet{width:100%;max-width:520px;max-height:92vh;max-height:92dvh;overflow:auto;background:var(--surface);color:var(--text);border:1px solid var(--line);border-bottom:0;border-radius:18px 18px 0 0;padding:20px max(18px,env(safe-area-inset-right,0px)) calc(24px + env(safe-area-inset-bottom,0px)) max(18px,env(safe-area-inset-left,0px));animation:sheetIn .5s var(--ease)}
+#modal.out .sheet{animation:sheetOut .18s ease-in forwards}
+@keyframes sheetIn{from{transform:translateY(36px);opacity:0}}
+@keyframes sheetOut{to{transform:translateY(24px);opacity:0}}
+@media (min-width:640px){#modal{place-items:center}.sheet{border-radius:18px;border-bottom:1px solid var(--line);padding-bottom:24px}}
+.sheet .hd{margin-bottom:16px}
+.x{width:44px;height:44px;border-radius:50%;border:0;background:var(--surface-2);color:var(--text);cursor:pointer;display:grid;place-items:center;transition:background-color .2s,transform .5s var(--ease)}
+.x:hover{background:var(--sunk)}
+.x:active{transform:scale(.9);transition-duration:.07s}
+.coin-modal{display:grid;place-items:center;gap:10px;padding:10px 0 4px}
+.coin-modal .stage2{position:relative;height:250px;width:100%;display:grid;place-items:end center;padding-bottom:30px}
+.coin-modal .coin{--s:128px;z-index:3}
+.coin-modal .floor{position:absolute;left:50%;bottom:16px;width:128px;height:18px;margin-left:-64px;border-radius:50%;background:radial-gradient(closest-side,rgba(10,25,20,.38),transparent)}
+.roll{font:700 34px/1.1 var(--f-num);min-height:1.2em;text-align:center;overflow-wrap:anywhere}
+#toasts{position:fixed;left:0;right:0;bottom:calc(88px + env(safe-area-inset-bottom,0px));z-index:70;display:grid;gap:8px;justify-items:center;pointer-events:none;padding:0 16px}
+@media (min-width:960px){#toasts{bottom:28px}}
+.toast{pointer-events:auto;max-width:min(92vw,440px);padding:12px 16px;border-radius:12px;background:var(--text);color:var(--bg);box-shadow:0 8px 28px rgba(8,20,15,.28);font-weight:500;animation:toastIn .6s var(--ease)}
+.toast.bad{background:var(--clay);color:var(--bg)}
+@keyframes toastIn{from{transform:translateY(20px) scale(.96);opacity:0}}
+.noscroll{overflow:hidden}
+.skel{height:120px;border-radius:14px;background:var(--surface-2);animation:pulse 1.6s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.5}}
+
+/* motion: views rise in a stagger, below-the-fold cards settle as they scroll in (visible by default) */
+.view-in>*{animation:rise .7s var(--ease) both}
+.view-in>*:nth-child(2){animation-delay:60ms}.view-in>*:nth-child(3){animation-delay:120ms}.view-in>*:nth-child(4){animation-delay:180ms}
+.view-in .tix>*,.view-in .lots>*{animation:rise .7s var(--ease) both}
+.view-in .tix>*:nth-child(2),.view-in .lots>*:nth-child(2){animation-delay:70ms}.view-in .tix>*:nth-child(3),.view-in .lots>*:nth-child(3){animation-delay:140ms}.view-in .tix>*:nth-child(n+4),.view-in .lots>*:nth-child(n+4){animation-delay:210ms}
+@keyframes rise{from{opacity:0;transform:translateY(16px)}}
+.rv{transition:opacity .8s var(--ease),transform .8s var(--ease)}
+.rv.pre{opacity:0;transform:translateY(22px)}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.001ms!important;animation-delay:0s!important;animation-iteration-count:1!important;transition-duration:.001ms!important;transition-delay:0s!important;scroll-behavior:auto!important}
+  .rv.pre{opacity:1;transform:none}
+}
+.lg{font-weight:600;font-size:15px;padding:0;margin-bottom:6px;float:left;width:100%}
+.lg+*{clear:both}
+.pickers.opts .pcard{justify-content:center;min-height:46px}
+.pcard .coin{--s:28px}.pcard .coin .sl{display:none}
+</style>
+<style>
+.authing .nav,.authing #pill,.authing #meBtn,.authing #banners{display:none}
+.authing .shell{grid-template-columns:minmax(0,1fr);padding-bottom:40px}
+.auth{max-width:440px;margin:6vh auto 0;display:grid;gap:14px;justify-items:center;text-align:center;padding:30px 22px}
+.auth .ico{font-size:72px}
+.auth h2{font-size:36px}
+.auth .btn{width:100%}
+.auth small{color:var(--muted);font-size:13.5px}
+</style>
+</head><body><svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <radialGradient id="gcoin" cx=".32" cy=".24" r=".95"><stop offset="0" style="stop-color:var(--coin-a)"/><stop offset=".58" style="stop-color:var(--coin-b)"/><stop offset="1" style="stop-color:var(--coin-c)"/></radialGradient>
+  </defs>
+  <symbol id="i-coin" viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="url(#gcoin)" style="stroke:var(--coin-edge)" stroke-width="1.2"/><circle cx="12" cy="12" r="8.4" fill="none" style="stroke:var(--coin-a)" stroke-width=".8" opacity=".8"/><text x="12" y="16.6" text-anchor="middle" font-family="'Source Serif 4',Georgia,serif" font-weight="700" font-size="12.5" style="fill:var(--coin-ink)">K</text></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></symbol>
+  <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+  <symbol id="i-send" viewBox="0 0 24 24"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></symbol>
+  <symbol id="i-gift" viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13"/><path d="M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7"/><path d="M7.5 8a2.5 2.5 0 0 1 0-5C11 3 12 8 12 8s1-5 4.5-5a2.5 2.5 0 0 1 0 5"/></symbol>
+  <symbol id="i-note" viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 12h.01M18 12h.01"/></symbol>
+  <symbol id="i-gavel" viewBox="0 0 24 24"><path d="m14 13-8.4 8.4a2 2 0 0 1-2.8-2.8L11.2 10"/><path d="m16 16 6-6"/><path d="m8 8 6-6"/><path d="m9 7 8 8"/><path d="m21 11-8-8"/></symbol>
+  <symbol id="i-wallet" viewBox="0 0 24 24"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/></symbol>
+  <symbol id="i-jobs" viewBox="0 0 24 24"><path d="M16 20V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/><rect x="2" y="6" width="20" height="14" rx="2"/></symbol>
+  <symbol id="i-shop" viewBox="0 0 24 24"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></symbol>
+  <symbol id="i-casino" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="8.5" cy="8.5" r="1" fill="currentColor"/><circle cx="15.5" cy="8.5" r="1" fill="currentColor"/><circle cx="8.5" cy="15.5" r="1" fill="currentColor"/><circle cx="15.5" cy="15.5" r="1" fill="currentColor"/><circle cx="12" cy="12" r="1" fill="currentColor"/></symbol>
+  <symbol id="i-trophy" viewBox="0 0 24 24"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></symbol>
+  <symbol id="i-crown" viewBox="0 0 24 24"><path d="m2 4 3 12h14l3-12-6 7-4-7-4 7-6-7zm3 16h14"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></symbol>
+</svg>
+
+<header class="top" id="top">
+  <div class="wrap">
+    <a class="brand" href="#home" aria-label="Kin home"><svg class="ico" aria-hidden="true"><use href="#i-coin"/></svg>Kin</a>
+    <span class="grow"></span>
+    <span class="pill" id="pill" role="status" aria-label="Your balance"><svg class="ico" aria-hidden="true"><use href="#i-coin"/></svg><span id="hdrBal">0</span></span>
+    <button class="me" id="meBtn" data-act="profile" aria-label="Your profile"></button>
+  </div>
+</header>
+
+<div class="wrap shell">
+  <nav class="nav" id="nav" aria-label="Sections"></nav>
+  <div class="col"><div id="banners"></div><main id="view" tabindex="-1"><div class="skel" aria-label="Loading"></div></main></div>
+</div>
+
+<div id="modal" hidden></div>
+<div id="toasts" role="status" aria-live="polite"></div>
+<script>(() => {
+'use strict';
+/* ---------- config ---------- */
+const CFG = { welcome: 100, ticket: 10, maxBet: 200, allowance: 50, allowanceMax: 500, dailyMax: 50, iouMaxRate: 25, iouMaxWeeks: 8 };
+const BETS = [5, 10, 25, 50, 100];
+const SYS = { mint: 'The Bank', bank: 'The Bank', house: 'The House', escrow: 'Held in escrow', pot: 'Jackpot' };
+const SWATCH = ['#2e8b7a', '#c4573c', '#3f68b0', '#7f8f2c', '#5f6f80', '#a8703c'];
+const SWNAMES = ['Teal', 'Clay', 'Cobalt', 'Olive', 'Slate', 'Tan'];
+const HEX = /^#[0-9a-f]{6}$/i;
+const TABS = [['home', 'Wallet', 'wallet'], ['jobs', 'Jobs', 'jobs'], ['shop', 'Shop', 'shop'], ['casino', 'Casino', 'casino'], ['ranks', 'Ranks', 'trophy']];
+const WEEK = 7 * 864e5;
+const STARTER = [
+  ['Pick tonight’s movie', 'You choose what everyone watches. No vetoes.', 40],
+  ['Choose the game', 'Your pick on the console or PC for one session.', 30],
+  ['Skip one chore', 'Pass one chore on your list. Valid once.', 60],
+  ['Hold the remote', 'You control the TV remote until bedtime.', 35],
+  ['Choose dinner', 'One dinner, your call.', 70],
+  ['Front seat', 'You get the front seat for one car ride.', 25],
+  ['Breakfast served', 'Someone brings you breakfast.', 90]
+];
+const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const HOUSE = '<svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11 12 4l8 7v9h-5v-5H9v5H4z"/></svg>';
+
+/* ---------- helpers ---------- */
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const num = v => { const n = Math.floor(Number(v)); return Number.isFinite(n) ? n : 0; };
+const fmt = n => num(n).toLocaleString('en-GB');
+const rid = p => `${p}_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`;
+const wait = ms => new Promise(r => setTimeout(r, ms));
+const icon = n => `<svg class="i" aria-hidden="true"><use href="#i-${n}"/></svg>`;
+const money = n => `<span class="money">${fmt(n)}<svg class="ico" aria-hidden="true"><use href="#i-coin"/></svg></span>`;
+const rnd = n => { const a = new Uint32Array(1); crypto.getRandomValues(a); return a[0] % n; };
+const tossResult = () => (rnd(2) ? 'heads' : 'tails');
+const pad = n => String(n).padStart(2, '0');
+function weekKey(d) {
+  const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+  t.setUTCDate(t.getUTCDate() - ((t.getUTCDay() + 6) % 7) + 3);
+  const fy = t.getUTCFullYear(), j4 = new Date(Date.UTC(fy, 0, 4));
+  const wk = 1 + Math.round(((t - j4) / 864e5 - 3 + ((j4.getUTCDay() + 6) % 7)) / 7);
+  return `${fy}W${pad(wk)}`;
+}
+function ago(ts) {
+  const s = Math.max(0, (Date.now() - num(ts)) / 1000);
+  if (s < 60) return 'just now';
+  if (s < 3600) return Math.floor(s / 60) + ' min ago';
+  if (s < 86400) return Math.floor(s / 3600) + ' h ago';
+  const d = Math.floor(s / 86400);
+  return d === 1 ? 'yesterday' : d + ' days ago';
+}
+function clock(ms) {
+  if (ms <= 0) return 'Ended';
+  const s = Math.floor(ms / 1000), d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60), x = s % 60;
+  if (d) return `${d}d ${h}h`;
+  if (h) return `${h}:${pad(m)}:${pad(x)}`;
+  return `${m}:${pad(x)}`;
+}
+const clockText = clock;
+const dateText = ts => new Date(ts).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
+const isTrade = o => o.source === 'market' || o.source === 'auction';
+const minBid = a => (num(a.bids) ? num(a.topBid) + Math.max(1, Math.ceil(num(a.topBid) * 0.05)) : Math.max(1, num(a.start)));
+function dueLabel(ts) {
+  const d = new Date(ts), days = Math.round((ts - Date.now()) / 864e5);
+  const s = d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
+  return days < 0 ? `was due ${s}` : days === 0 ? 'due today' : `due ${s}`;
+}
+function inkOn(hex) {
+  const n = parseInt(hex.slice(1), 16), f = v => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); };
+  const L = 0.2126 * f(n >> 16 & 255) + 0.7152 * f(n >> 8 & 255) + 0.0722 * f(n & 255);
+  return L > 0.18 ? '#10201b' : '#ffffff';
+}
+
+/* ---------- in-memory db (demo mode, same surface as the real one) ---------- */
+function memoryDb() {
+  const docs = new Map(), subs = [], leases = new Map();
+  const colOf = p => p.slice(0, p.lastIndexOf('/'));
+  const snap = col => {
+    const out = [];
+    for (const [p, d] of docs) if (colOf(p) === col) out.push({ id: p.slice(col.length + 1), exists: true, data: () => structuredClone(d) });
+    out.sort((a, b) => (a.id < b.id ? -1 : 1));
+    return { docs: out, size: out.length, empty: !out.length, metadata: { fromCache: false, hasPendingWrites: false } };
+  };
+  const ping = col => subs.filter(s => s.col === col).forEach(s => queueMicrotask(() => s.fn(snap(col))));
+  const doc = path => ({
+    id: path.split('/').pop(), path,
+    async get() { const d = docs.get(path); return { id: path.split('/').pop(), exists: !!d, data: () => (d ? structuredClone(d) : undefined) }; },
+    async set(d) { docs.set(path, structuredClone(d)); ping(colOf(path)); },
+    async update(d) { if (!docs.has(path)) throw { code: 'invalid_argument', message: 'missing' }; docs.set(path, { ...docs.get(path), ...structuredClone(d) }); ping(colOf(path)); },
+    async delete() { docs.delete(path); ping(colOf(path)); },
+    async acquire({ holder, ttlMs = 30000 }) {
+      const l = leases.get(path), now = Date.now();
+      if (l && l.exp > now && l.holder !== holder) return { acquired: false, expiresAt: new Date(l.exp).toISOString() };
+      leases.set(path, { holder, exp: now + Math.min(Math.max(ttlMs, 1000), 600000) });
+      return { acquired: true, holder };
+    }
+  });
+  const col = path => ({
+    path, doc: id => doc(`${path}/${id}`),
+    onSnapshot(fn) { const s = { col: path, fn }; subs.push(s); queueMicrotask(() => fn(snap(path))); return () => subs.splice(subs.indexOf(s), 1); }
+  });
+  return { doc, collection: col, _docs: docs };
+}
+
+/* ---------- state ---------- */
+const S = {
+  db: null, uid: null, canWrite: false, isOwner: false, demo: false,
+  tab: 'home', players: {}, ledger: [], chores: [], perks: [], listings: [], orders: [], duels: [], rounds: [], ious: [], auctions: [], config: null,
+  loaded: {}, led: [], bal: {}, stats: {}, locked: {}, repaid: {}, shown: {}, freeze: null,
+  feed: 'mine', jf: 'open', shop: 'perks', flip: { side: 'heads', bet: 10 }, flipping: false, tickets: 1,
+  slow: false, err: null, introDone: false, mounted: null, last: {}, onboarding: false, cfgWriting: false, segPos: {}, pt: null, coinHold: 0
+};
+const COLS = ['players', 'ledger', 'chores', 'perks', 'listings', 'orders', 'duels', 'rounds', 'config', 'ious', 'auctions'];
+const nameOf = id => SYS[id] || (S.players[id] && S.players[id].name) || 'Someone';
+const myBal = () => S.bal[S.uid] || 0;
+const dispBal = () => (S.freeze ? S.freeze.bal : myBal());
+const allowAmt = () => Math.min(CFG.allowanceMax, Math.max(1, num(S.config && S.config.allowance) || CFG.allowance));
+
+/* ---------- ledger validation + derived numbers ---------- */
+function validEntry(e) {
+  const a = e.amount;
+  if (!Number.isInteger(a) || a <= 0 || a > 1000000) return false;
+  if (typeof e.from !== 'string' || typeof e.to !== 'string' || e.from === e.to) return false;
+  const boss = S.config && S.config.ownerId, id = String(e.id || '');
+  if (e.from === 'mint') {
+    if (e.kind === 'welcome') return e.to === e.by && id === `welcome_${e.to}` && a <= CFG.welcome;
+    if (e.kind === 'daily') return e.to === e.by && id.startsWith(`daily_${e.to}_`) && /_\d{8}$/.test(id) && a <= CFG.dailyMax;
+    if (e.kind === 'allowance') return e.to === e.by && id.startsWith(`allow_${e.to}_`) && /_\d{4}W\d{2}$/.test(id) && a <= CFG.allowanceMax;
+    if (e.kind === 'grant') return !boss || e.by === boss;
+    return false;
+  }
+  if (e.kind === 'send') return e.by === e.from && !SYS[e.to];
+  if (e.kind === 'fine' || e.kind === 'jackpot') return !boss || e.by === boss;
+  if (e.kind === 'flip') return e.by === (e.from === 'house' ? e.to : e.from) && a <= CFG.maxBet;
+  if (e.kind === 'loanfund' || e.kind === 'bidhold') return e.by === e.from && e.to === 'escrow';
+  if (e.kind === 'loan') return e.from === 'escrow' && e.by === e.to;
+  if (e.kind === 'repay') return e.by === e.from && !SYS[e.to];
+  return true;
+}
+function recompute() {
+  const ok = S.ledger.filter(validEntry).sort((a, b) => num(b.ts) - num(a.ts));
+  S.led = ok;
+  const bal = {}, repaid = {};
+  for (const e of ok) {
+    bal[e.from] = (bal[e.from] || 0) - e.amount; bal[e.to] = (bal[e.to] || 0) + e.amount;
+    if (e.kind === 'repay' && e.ref) repaid[e.ref] = (repaid[e.ref] || 0) + e.amount;
+  }
+  S.bal = bal; S.repaid = repaid;
+  const st = {}, g = id => st[id] || (st[id] = { jobs: 0, earned: 0, flipNet: 0, flips: 0 });
+  for (const e of ok) {
+    if (e.kind !== 'flip') continue;
+    const win = e.from === 'house', id = win ? e.to : e.from, s = g(id);
+    s.flips++; s.flipNet += win ? e.amount : -e.amount;
+  }
+  const locked = {};
+  for (const c of S.chores) {
+    if (c.status === 'paid' && c.workerId) { const s = g(c.workerId); s.jobs++; s.earned += num(c.reward); }
+    if (['open', 'claimed', 'submitted'].includes(c.status)) locked[c.posterId] = (locked[c.posterId] || 0) + num(c.reward);
+  }
+  for (const a of S.auctions) if (a.status === 'open' && a.topBidder) locked[a.topBidder] = (locked[a.topBidder] || 0) + num(a.topBid);
+  for (const q of S.ious) if (q.status === 'offered') locked[q.lenderId] = (locked[q.lenderId] || 0) + num(q.principal);
+  S.stats = st; S.locked = locked;
+}
+function allowInfo() {
+  const now = new Date(), wk = weekKey(now);
+  const got = new Set(S.led.filter(e => e.kind === 'allowance' && e.to === S.uid).map(e => e.id.slice(-7)));
+  const claimed = got.has(wk);
+  const next = new Date(now.getFullYear(), now.getMonth(), now.getDate() + ((8 - (now.getDay() || 7)) % 7 || 7));
+  const weeks = []; for (let i = 7; i >= 0; i--) { const d = new Date(now); d.setDate(d.getDate() - 7 * i); weeks.push(got.has(weekKey(d))); }
+  let streak = 0, d = new Date(now); if (!claimed) d.setDate(d.getDate() - 7);
+  while (got.has(weekKey(d))) { streak++; d.setDate(d.getDate() - 7); }
+  return { claimed, wk, amount: allowAmt(), next, weeks, streak };
+}
+function iouMath(q, now = Date.now()) {
+  const P = num(q.principal), r = num(q.rate), W = Math.max(1, num(q.weeks));
+  const late = q.status === 'active' && q.dueAt && now > q.dueAt ? Math.ceil((now - q.dueAt) / WEEK) : 0;
+  const interest = Math.min(P, Math.round(P * r / 100 * (W + late)));
+  const total = P + interest, repaid = S.repaid[q.id] || 0;
+  return { P, interest, total, repaid, left: Math.max(0, total - repaid), late, overdue: q.status === 'active' && q.dueAt && now > q.dueAt };
+}
+const ranked = () => Object.keys(S.players).map(id => ({ id, bal: S.bal[id] || 0 })).sort((a, b) => b.bal - a.bal);
+
+/* ---------- ui bits: avatar, toast, modal ---------- */
+function avatar(id, size = 36) {
+  if (SYS[id]) return `<span class="av sys" style="--a:${size}px">${id === 'house' ? 'H' : id === 'pot' ? 'J' : id === 'escrow' ? 'E' : 'B'}</span>`;
+  const p = S.players[id], c = p && HEX.test(p.color || '') ? p.color : '#5f6f80';
+  const ch = ((p && p.name) || '?').trim().charAt(0).toUpperCase() || '?';
+  return `<span class="av" style="--a:${size}px;--c:${c};--k:${inkOn(c)}">${esc(ch)}</span>`;
+}
+function toast(msg, kind = 'ok') {
+  const t = document.createElement('div'); t.className = 'toast ' + kind; t.textContent = msg;
+  const box = $('#toasts'); box.appendChild(t);
+  while (box.children.length > 3) box.firstChild.remove();
+  setTimeout(() => {
+    if (RM) return t.remove();
+    t.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(10px) scale(.97)' }], { duration: 260, easing: 'ease-in' }).onfinish = () => t.remove();
+  }, 4200);
+}
+let lastFocus = null, modalDismiss = true, closeT = 0;
+function openModal(html, dismiss = true) {
+  const m = $('#modal'); clearTimeout(closeT); m.classList.remove('out');
+  if (m.hidden) lastFocus = document.activeElement;
+  modalDismiss = dismiss;
+  m.innerHTML = `<div class="sheet" role="dialog" aria-modal="true" aria-labelledby="mtitle">${html}</div>`;
+  m.hidden = false; document.documentElement.classList.add('noscroll');
+  const f = $('[autofocus]', m) || $('input:not([type=radio]):not([type=checkbox]),textarea,select', m) || $('button', m);
+  if (f) setTimeout(() => f.focus({ preventScroll: true }), 30);
+}
+function closeModal() {
+  const m = $('#modal'); if (m.hidden || m.classList.contains('out')) return;
+  const fin = () => {
+    m.hidden = true; m.innerHTML = ''; m.classList.remove('out'); document.documentElement.classList.remove('noscroll');
+    if (lastFocus && lastFocus.focus) lastFocus.focus({ preventScroll: true });
+  };
+  if (RM) return fin();
+  m.classList.add('out'); closeT = setTimeout(fin, 190);
+}
+const mhead = (t, x = true) => `<div class="hd"><h2 id="mtitle">${t}</h2>${x ? `<button class="x" data-act="closeModal" aria-label="Close">${icon('x')}</button>` : ''}</div>`;
+
+/* coins that fly between the click point and the balance pill */
+function flyCoins({ n = 6, dir = 'in', from } = {}) {
+  if (RM) return;
+  const pr = $('#pill').getBoundingClientRect(), pc = { x: pr.left + 22, y: pr.top + pr.height / 2 };
+  const p = from || (S.pt && Date.now() - S.pt.t < 6000 ? S.pt : { x: innerWidth / 2, y: innerHeight * 0.6 });
+  const a = dir === 'in' ? p : pc, b = dir === 'in' ? pc : p;
+  if (dir === 'in') S.coinHold = Date.now() + 560 + n * 50;
+  for (let i = 0; i < n; i++) {
+    const el = document.createElement('i'); el.className = 'fc'; document.body.appendChild(el);
+    const sx = a.x + (Math.random() - 0.5) * 26, sy = a.y + (Math.random() - 0.5) * 26;
+    const mx = (sx + b.x) / 2 + (Math.random() - 0.5) * 110, my = Math.min(sy, b.y) - 40 - Math.random() * 70;
+    const an = el.animate([
+      { transform: `translate(${sx}px,${sy}px) scale(.3)`, opacity: 0 },
+      { transform: `translate(${sx}px,${sy}px) scale(1)`, opacity: 1, offset: 0.1 },
+      { transform: `translate(${mx}px,${my}px) scale(1.15)`, opacity: 1, offset: 0.52 },
+      { transform: `translate(${b.x}px,${b.y}px) scale(.55)`, opacity: 0.9 }
+    ], { duration: 760 + Math.random() * 160, delay: i * 50, easing: 'cubic-bezier(.45,0,.2,1)', fill: 'backwards' });
+    an.onfinish = an.oncancel = () => el.remove();
+  }
+}
+const burst = n => flyCoins({ n: Math.max(4, Math.min(12, Math.round(n / 12))) });
+
+/* the coin: faces, a stack of edge slices for thickness */
+function coin3d(size) {
+  const sl = Array.from({ length: 9 }, (_, i) => `<i class="sl" style="--k:${i - 4}"></i>`).join('');
+  return `<div class="coin"${size ? ` style="--s:${size}px"` : ''}><div class="spin" style="transform:rotateX(0deg)"><div class="face fr"><span class="glyph">K</span></div><div class="face bk">${HOUSE}</div>${sl}</div></div>`;
+}
+const miniCoin = kind => `<span class="coin"><span class="spin"><span class="face fr">${kind === 'heads' ? '<span class="glyph">K</span>' : HOUSE}</span></span></span>`;
+
+/* toss: projectile flight, constant spin, two small bounces, a chattering settle. The face is chosen before it starts. */
+function tossCoin(spin, result, o = {}) {
+  const want = result === 'heads' ? 0 : 180, cur = Number(spin.dataset.a || 0);
+  const done = () => { spin.style.transform = `rotateX(${want}deg)`; spin.dataset.a = want; spin.style.removeProperty('--sh'); };
+  if (RM) { done(); return wait(380); }
+  return new Promise(resolve => {
+    const pw = o.power == null ? 0.55 : Math.max(0, Math.min(1, o.power));
+    const H = Math.max(60, (o.room != null ? o.room : 110) * (0.45 + 0.55 * pw));
+    const T = 0.75 + 0.5 * pw, g = 8 * H / (T * T), v0 = 4 * H / T;
+    let k = 6 + Math.round(pw * 6);
+    if (((cur / 180 + k) % 2) !== (want / 180)) k++;
+    const A = k * 180, b1 = Math.max(5, H * 0.07), b2 = b1 * 0.32, tb = h => 2 * Math.sqrt(2 * h / g);
+    const t2 = T + tb(b1), t3 = t2 + tb(b2), total = t3 + 0.6;
+    const drift = (Math.random() - 0.5) * 40, roll = (Math.random() - 0.5) * 16, yaw = (Math.random() - 0.5) * 28;
+    const floor = o.floor, t0 = performance.now();
+    (function frame(now) {
+      const t = (now - t0) / 1000;
+      if (t >= total) { done(); if (floor) { floor.style.transform = ''; floor.style.opacity = ''; } return resolve(); }
+      let y = 0, ang = A, tilt = 0, x = 0, rz = 0, ry = 0;
+      if (t <= T) {
+        const u = t / T, sn = Math.sin(u * Math.PI);
+        y = v0 * t - 0.5 * g * t * t; ang = A * u; x = drift * sn; rz = roll * sn; ry = yaw * sn;
+      } else {
+        const s = t - T;
+        if (t <= t2) y = (g * tb(b1) / 2) * s - 0.5 * g * s * s;
+        else if (t <= t3) { const s2 = t - t2; y = (g * tb(b2) / 2) * s2 - 0.5 * g * s2 * s2; }
+        tilt = 12 * Math.exp(-s * 5.2) * Math.sin(s * (22 + s * 26));
+      }
+      y = Math.max(0, y);
+      const sc = 1 + 0.26 * y / H, a = cur + ang + tilt;
+      spin.style.transform = `translate(${x.toFixed(1)}px,${(-y).toFixed(1)}px) scale(${sc.toFixed(3)}) rotateZ(${rz.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg) rotateX(${a.toFixed(2)}deg)`;
+      spin.style.setProperty('--sh', (((a % 360) + 360) % 360 / 360 * 170 - 30).toFixed(0) + '%');
+      if (floor) { floor.style.transform = `scale(${(1 - 0.5 * y / H).toFixed(3)})`; floor.style.opacity = (1 - 0.6 * y / H).toFixed(2); }
+      requestAnimationFrame(frame);
+    })(t0);
+  });
+}
+
+/* balance counter: waits for incoming coins, then rolls and bumps the pill */
+function countTo(el, to, key) {
+  if (!el) return;
+  const from = S.shown[key]; S.shown[key] = to;
+  if (el._raf) cancelAnimationFrame(el._raf);
+  clearTimeout(el._to);
+  if (RM || from === to) { el.textContent = fmt(to); return; }
+  const a = from === undefined ? 0 : from, ms = from === undefined ? 1100 : 700;
+  const run = () => {
+    const t0 = performance.now(), pill = el.closest('.pill');
+    if (pill && from !== undefined) { pill.classList.remove('bump-up', 'bump-down'); void pill.offsetWidth; pill.classList.add(to > from ? 'bump-up' : 'bump-down'); }
+    (function step(t) {
+      const p = Math.min(1, (t - t0) / ms), e = 1 - Math.pow(1 - p, 4);
+      el.textContent = fmt(a + (to - a) * e);
+      if (p < 1) el._raf = requestAnimationFrame(step); else el.textContent = fmt(to);
+    })(t0);
+  };
+  const hold = to > a && from !== undefined ? S.coinHold - Date.now() : 0;
+  if (hold > 0) el._to = setTimeout(run, hold); else run();
+}
+
+/* ---------- motion: sliding indicators, scroll reveal, scroll-linked header ---------- */
+function buildNav() {
+  const nav = $('#nav'); if (nav.querySelector('a')) return;
+  nav.innerHTML = '<i class="ind" aria-hidden="true"></i>' + TABS.map(([k, l, i]) => `<a href="#${k}" data-k="${k}">${icon(i)}<span>${l}</span></a>`).join('');
+}
+function placeNav() {
+  const nav = $('#nav'), cur = $('a[aria-current]', nav), ind = $('.ind', nav);
+  if (!cur || !ind) return;
+  const first = !nav.dataset.ready;
+  if (first) ind.style.transition = 'none';
+  ind.style.width = cur.offsetWidth + 'px'; ind.style.height = cur.offsetHeight + 'px';
+  ind.style.transform = `translate(${cur.offsetLeft}px,${cur.offsetTop}px)`;
+  if (first) { void ind.offsetWidth; ind.style.transition = ''; nav.dataset.ready = '1'; }
+}
+function placeSegs() {
+  $$('.seg[data-seg]').forEach(seg => {
+    const key = seg.dataset.seg, btn = $('[aria-pressed="true"]', seg); if (!btn) return;
+    let th = $('.thumb', seg);
+    if (!th) { th = document.createElement('i'); th.className = 'thumb'; seg.prepend(th); }
+    const x = btn.offsetLeft, w = btn.offsetWidth, old = S.segPos[key];
+    th.style.width = w + 'px'; th.style.transform = `translateX(${x}px)`;
+    if (old && !RM && (old.x !== x || old.w !== w)) th.animate([{ transform: `translateX(${old.x}px)`, width: old.w + 'px' }, { transform: `translateX(${x}px)`, width: w + 'px' }], { duration: 480, easing: 'cubic-bezier(.16,1,.3,1)' });
+    S.segPos[key] = { x, w };
+  });
+}
+let io = null, ioAlive = false;
+function reveal() {
+  if (RM || !('IntersectionObserver' in window)) return;
+  if (!io) {
+    io = new IntersectionObserver(es => {
+      ioAlive = true; let n = 0;
+      es.forEach(e => {
+        if (!e.isIntersecting) return;
+        const el = e.target; io.unobserve(el);
+        el.style.transitionDelay = (n++ * 70) + 'ms'; el.classList.remove('pre');
+        setTimeout(() => { el.classList.remove('rv'); el.style.transitionDelay = ''; }, 1000 + n * 70);
+      });
+    }, { rootMargin: '0px 0px -6% 0px', threshold: 0.04 });
+    setTimeout(() => { if (!ioAlive) $$('.pre').forEach(el => el.classList.remove('pre')); }, 1800);
+  }
+  $$('#view .card,#view .tk,#view .lot,#view .rank-block').forEach(el => {
+    if (el.dataset.rv) return; el.dataset.rv = '1';
+    if (el.getBoundingClientRect().top > innerHeight * 0.94) { el.classList.add('rv', 'pre'); io.observe(el); }
+  });
+}
+let sraf = 0;
+function onScroll() {
+  const y = scrollY; $('#top').classList.toggle('scrolled', y > 6);
+  const g = $('.guil'); if (g && !RM) g.style.setProperty('--py', Math.max(-26, -y * 0.14).toFixed(1) + 'px');
+}
+addEventListener('scroll', () => { if (!sraf) sraf = requestAnimationFrame(() => { sraf = 0; onScroll(); }); }, { passive: true });
+
+
+/* ---------- text for ledger lines ---------- */
+function line(e, mine) {
+  const n = nameOf, inc = e.to === S.uid, note = e.note ? String(e.note) : '', a = fmt(e.amount);
+  if (mine) {
+    switch (e.kind) {
+      case 'welcome': return ['Welcome bonus', 'Thanks for joining'];
+      case 'daily': return ['Daily bonus', ''];
+      case 'allowance': return ['Weekly allowance', ''];
+      case 'send': return [inc ? `From ${n(e.from)}` : `To ${n(e.to)}`, note];
+      case 'escrow': return ['Locked for a job', note];
+      case 'payout': return ['Job payment', note];
+      case 'refund': return [inc ? 'Returned to you' : 'Refunded', note];
+      case 'buy': return [inc ? `Sold: ${note}` : `Bought: ${note}`, inc ? `To ${n(e.from)}` : `From ${n(e.to)}`];
+      case 'flip': return [inc ? 'Coin flip win' : 'Coin flip loss', note];
+      case 'duel': return [inc ? `Won a duel vs ${n(e.from)}` : `Lost a duel vs ${n(e.to)}`, ''];
+      case 'ticket': return ['Jackpot tickets', note];
+      case 'jackpot': return ['Jackpot win', note];
+      case 'grant': return ['Gift from the Bank', note];
+      case 'fine': return ['Fine from the Bank', note];
+      case 'loanfund': return ['Locked for a loan offer', note];
+      case 'loan': return ['Loan received', note];
+      case 'repay': return [inc ? `Repayment from ${n(e.from)}` : `Repaid ${n(e.to)}`, note];
+      case 'bidhold': return ['Bid placed', note];
+      case 'bidrel': return ['Bid returned, you were outbid', note];
+      case 'auctionpay': return [`Auction sold: ${note}`, ''];
+      default: return [inc ? `From ${n(e.from)}` : `To ${n(e.to)}`, note];
+    }
+  }
+  switch (e.kind) {
+    case 'welcome': return [`${n(e.to)} joined`, ''];
+    case 'daily': return [`${n(e.to)} claimed a daily bonus`, ''];
+    case 'allowance': return [`${n(e.to)} claimed the weekly allowance`, ''];
+    case 'send': return [`${n(e.from)} sent ${n(e.to)} ${a}`, note];
+    case 'escrow': return [`${n(e.from)} posted a job`, note];
+    case 'payout': return [`${n(e.to)} got paid for a job`, note];
+    case 'refund': return [`${n(e.to)} got ${a} back`, note];
+    case 'buy': return [`${n(e.from)} bought ${note}`, ''];
+    case 'flip': return [`${n(e.from === 'house' ? e.to : e.from)} ${e.from === 'house' ? 'won' : 'lost'} a coin flip`, note];
+    case 'duel': return [`${n(e.to)} beat ${n(e.from)} in a duel`, ''];
+    case 'ticket': return [`${n(e.from)} bought jackpot tickets`, note];
+    case 'jackpot': return [`${n(e.to)} won the jackpot`, ''];
+    case 'grant': return [`The Bank gave ${n(e.to)} a gift`, note];
+    case 'fine': return [`${n(e.from)} was fined`, note];
+    case 'loanfund': return [`${n(e.from)} offered a loan`, note];
+    case 'loan': return [`${n(e.to)} took a loan`, note];
+    case 'repay': return [`${n(e.from)} repaid ${n(e.to)}`, note];
+    case 'bidhold': return [`${n(e.from)} bid ${a}`, note];
+    case 'bidrel': return [`${n(e.to)} was outbid`, note];
+    case 'auctionpay': return [`${n(e.to)} sold ${note} at auction`, ''];
+    default: return [`${n(e.from)} to ${n(e.to)}`, note];
+  }
+}
+function entRow(e, mine) {
+  const [t, s] = line(e, mine), inc = e.to === S.uid;
+  const who = mine ? (inc ? e.from : e.to) : (S.players[e.from] ? e.from : e.to);
+  const amt = mine ? `<span class="${inc ? 'up' : 'down'}">${inc ? '+' : '−'}${fmt(e.amount)}</span>` : `<span>${fmt(e.amount)}</span>`;
+  return `<li class="ent">${avatar(who, 38)}<div class="tx"><b>${esc(t)}</b><small>${esc(s)}</small></div><div class="amt">${amt}<small>${ago(e.ts)}</small></div></li>`;
+}
+function setHTML(sel, html) {
+  const el = $(sel); if (!el) return;
+  if (S.last[sel] !== html) { el.innerHTML = html; S.last[sel] = html; }
+}
+const emptyBox = (h, p) => `<div class="empty"><h3>${h}</h3><p>${p}</p></div>`;
+const coinIco = '<svg class="ico" aria-hidden="true"><use href="#i-coin"/></svg>';
+
+/* ---------- views ---------- */
+const views = {};
+
+views.home = {
+  shell: () => `
+    <section class="note${S.introDone ? '' : ' enter'}" id="hero">
+      <div class="guil" aria-hidden="true"></div>
+      <div class="note-in">
+        <p class="note-lbl">Balance</p>
+        <p class="note-bal"><span id="heroBal">0</span>${coinIco}</p>
+        <p class="note-pay" id="heroPay"></p>
+        <p class="note-sub" id="heroSub"></p>
+      </div>
+      <svg class="medal" aria-hidden="true"><use href="#i-coin"/></svg>
+    </section>
+    <div class="actions" id="homeActions"></div>
+    <div class="grid2">
+      <section class="card" id="homeFeed" aria-label="Activity"></section>
+      <div class="stack"><section class="card" id="homeAllow" aria-label="Weekly allowance"></section><section class="card" id="homeIous" aria-label="IOUs"></section><section class="card" id="homeTop" aria-label="Richest"></section></div>
+    </div>`,
+  update() {
+    const me = S.uid, rk = ranked(), pos = rk.findIndex(r => r.id === me) + 1, al = allowInfo();
+    countTo($('#heroBal'), dispBal(), 'hero');
+    setHTML('#heroPay', S.players[me] ? `Payable to ${esc(S.players[me].name)}` : '');
+    setHTML('#heroSub', `${pos ? `<span>Rank <b>${pos}</b> of ${rk.length}</span>` : ''}${S.locked[me] ? `<span>On hold <b>${fmt(S.locked[me])}</b></span>` : ''}`);
+    setHTML('#homeActions', `
+      ${al.claimed ? '' : `<button class="btn pri" data-act="allowance">${icon('gift')} Claim ${fmt(al.amount)} allowance</button>`}
+      <button class="btn" data-act="sendModal">${icon('send')} Send Kin</button>
+      <button class="btn ghost" data-act="lendModal">${icon('note')} Lend Kin</button>`);
+    const mine = S.feed === 'mine';
+    const rows = S.led.filter(e => !mine || e.from === me || e.to === me).slice(0, 14);
+    setHTML('#homeFeed', `
+      <div class="hd"><h2>Activity</h2><div class="seg" data-seg="feed" role="group" aria-label="Whose activity">
+        <button data-act="feed" data-v="mine" aria-pressed="${mine}">Mine</button><button data-act="feed" data-v="all" aria-pressed="${!mine}">Everyone</button></div></div>
+      ${rows.length ? `<ul class="list">${rows.map(e => entRow(e, mine)).join('')}</ul>` : emptyBox('Nothing here yet', 'Claim your allowance or send some Kin to get things moving.')}`);
+    setHTML('#homeAllow', `
+      <div class="hd"><h2>Weekly allowance</h2><span class="chip ${al.claimed ? 'off' : 'open'}">${al.claimed ? 'Claimed' : 'Ready'}</span></div>
+      <p class="allow-amt">${fmt(al.amount)}${coinIco}</p>
+      <div class="weeks" aria-hidden="true">${al.weeks.map(w => `<i class="${w ? 'on' : ''}"></i>`).join('')}</div>
+      <p class="muted" style="font-size:14.5px">${al.claimed ? `Claimed for this week. Next one opens ${dateText(al.next)}.` : 'Claim it any day this week. It resets every Monday, and a missed week is gone.'}</p>
+      ${al.claimed ? '' : `<button class="btn pri" style="width:100%;margin-top:12px" data-act="allowance">Claim ${fmt(al.amount)}</button>`}`);
+    setHTML('#homeIous', iousHTML());
+    setHTML('#homeTop', `
+      <div class="hd"><h2>Richest</h2><a class="muted" href="#ranks">All ranks</a></div>
+      ${rk.length ? `<div>${rk.slice(0, 3).map((r, i) => `<div class="rk${i === 0 ? ' first' : ''}"><span class="n">${i + 1}</span>${avatar(r.id, 34)}<span class="nm">${esc(nameOf(r.id))}</span>${money(r.bal)}</div>`).join('')}</div>` : emptyBox('No players yet', 'Share the link so your cousins can join.')}`);
+  }
+};
+
+function iousHTML() {
+  const me = S.uid, mineQ = S.ious.filter(q => q.lenderId === me || q.borrowerId === me).sort((a, b) => num(b.createdAt) - num(a.createdAt));
+  const live = mineQ.filter(q => q.status === 'offered' || q.status === 'active'), past = mineQ.filter(q => !['offered', 'active'].includes(q.status)).slice(0, 2);
+  const row = q => {
+    const m = iouMath(q), lender = q.lenderId === me, other = lender ? q.borrowerId : q.lenderId, id = esc(q.id), rate = num(q.rate);
+    let head, sub, acts = '', chip = '';
+    if (q.status === 'offered') {
+      head = lender ? `Offer to ${esc(nameOf(other))}: ${fmt(m.P)}` : `${esc(nameOf(other))} offers you ${fmt(m.P)}`;
+      sub = `Repay ${fmt(m.total)} within ${num(q.weeks)} week${num(q.weeks) === 1 ? '' : 's'} (${rate}% a week)`;
+      acts = lender ? `<button class="btn sm danger" data-act="iouWithdraw" data-id="${id}">Withdraw offer</button>` : `<button class="btn sm pri" data-act="iouAccept" data-id="${id}">Accept loan</button><button class="btn sm quiet" data-act="iouDecline" data-id="${id}">Decline</button>`;
+      chip = '<span class="chip taken">Offer</span>';
+    } else if (q.status === 'active') {
+      head = lender ? `${esc(nameOf(other))} owes you ${fmt(m.left)}` : `You owe ${esc(nameOf(other))} ${fmt(m.left)}`;
+      sub = `${m.overdue ? `Overdue by ${m.late} week${m.late === 1 ? '' : 's'}, interest still adding` : `Due ${dateText(q.dueAt)}`}${m.repaid ? `, ${fmt(m.repaid)} repaid` : ''}`;
+      acts = lender ? `<button class="btn sm danger" data-act="iouForgive" data-id="${id}" data-confirm="1">Forgive the rest</button>` : `<button class="btn sm pri" data-act="iouRepayModal" data-id="${id}">Repay</button>`;
+      chip = m.overdue ? '<span class="chip review">Overdue</span>' : '<span class="chip open">Active</span>';
+    } else {
+      const lab = { settled: 'Settled', declined: 'Declined', withdrawn: 'Withdrawn', forgiven: 'Forgiven' }[q.status] || q.status;
+      head = lender ? `${esc(nameOf(other))}, ${fmt(m.P)}` : `${esc(nameOf(other))}, ${fmt(m.P)}`; sub = lender ? 'You lent' : 'You borrowed'; chip = `<span class="chip off">${lab}</span>`;
+    }
+    return `<div class="iou"><div class="top2">${avatar(other, 36)}<div class="tx"><b>${head}</b><small>${sub}</small></div>${chip}</div>${acts ? `<div class="acts">${acts}</div>` : ''}</div>`;
+  };
+  const all = [...live, ...past];
+  return `<div class="hd"><h2>IOUs</h2><button class="btn sm" data-act="lendModal">${icon('plus')} Lend</button></div>
+    ${all.length ? all.map(row).join('') : emptyBox('No IOUs', 'Lend Kin with interest, or take a loan from a cousin.')}`;
+}
+
+views.jobs = {
+  update() {
+    const f = S.jf, me = S.uid;
+    const all = S.chores.slice().sort((a, b) => num(b.createdAt) - num(a.createdAt));
+    const sets = { open: all.filter(c => c.status === 'open'), active: all.filter(c => c.status === 'claimed' || c.status === 'submitted'), done: all.filter(c => c.status === 'paid' || c.status === 'cancelled').slice(0, 30) };
+    const list = sets[f] || sets.open;
+    const empties = { open: ['No open jobs', 'Post one: dishes, a charger run, anything. Set the pay and someone will take it.'], active: ['Nothing in progress', 'Jobs that have been taken show up here.'], done: ['Nothing finished yet', 'Paid and cancelled jobs end up here.'] };
+    setHTML('#view', `
+      <div class="hd" style="margin-bottom:14px"><div><h2>Jobs</h2><p class="muted">Pay is locked when you post, and released when you approve.</p></div><button class="btn" data-act="postJob">${icon('plus')} Post a job</button></div>
+      <div class="seg" data-seg="jobs" role="group" aria-label="Filter jobs" style="margin-bottom:14px">
+        ${[['open', 'Open'], ['active', 'In progress'], ['done', 'Finished']].map(([k, l]) => `<button data-act="jf" data-v="${k}" aria-pressed="${f === k}">${l} (${sets[k].length})</button>`).join('')}</div>
+      ${list.length ? `<div class="tix">${list.map(jobCard).join('')}</div>` : emptyBox(...empties[f])}`);
+  }
+};
+function jobCard(c) {
+  const me = S.uid, mineP = c.posterId === me, mineW = c.workerId === me, manage = mineP || S.isOwner;
+  const st = { open: ['open', 'Open'], claimed: ['taken', 'In progress'], submitted: ['review', 'Needs approval'], paid: ['paid', 'Paid'], cancelled: ['off', 'Cancelled'] }[c.status] || ['off', esc(c.status)];
+  const id = esc(c.id), need = c.status === 'submitted' && manage;
+  let a = '';
+  if (c.status === 'open') a = mineP || S.isOwner ? `<button class="btn sm danger" data-act="cancelJob" data-id="${id}" data-confirm="1">Cancel job</button>` : `<button class="btn sm pri" data-act="takeJob" data-id="${id}">Take this job</button>`;
+  if (c.status === 'claimed') a = (mineW ? `<button class="btn sm" data-act="doneJob" data-id="${id}">${icon('check')} Mark done</button><button class="btn sm quiet" data-act="dropJob" data-id="${id}">Drop it</button>` : '') + (S.isOwner ? `<button class="btn sm danger" data-act="cancelJob" data-id="${id}" data-confirm="1">Cancel job</button>` : '');
+  if (c.status === 'submitted') a = manage ? `<button class="btn sm pri" data-act="approveJob" data-id="${id}">Approve and pay</button><button class="btn sm quiet" data-act="redoJob" data-id="${id}">Not done yet</button>` : mineW ? `<span class="muted">Waiting for ${esc(nameOf(c.posterId))} to approve</span>` : '';
+  return `<article class="tk${mineP ? ' mine' : ''}${need ? ' need' : ''}">
+    <div class="stub"><span class="v">${fmt(c.reward)}</span>${coinIco}<small>pay</small></div>
+    <div class="bd"><div class="hd" style="align-items:flex-start"><h3>${esc(c.title)}</h3><span class="chip ${st[0]}">${st[1]}</span></div>
+      ${c.details ? `<p>${esc(c.details)}</p>` : ''}
+      <div class="meta">${avatar(c.posterId, 22)}<span>${esc(nameOf(c.posterId))}${c.workerId ? ` → ${esc(nameOf(c.workerId))}` : ''}</span><span>${ago(c.createdAt)}</span></div>
+      ${a ? `<div class="acts">${a}</div>` : ''}</div></article>`;
+}
+
+function lotCard(a) {
+  const me = S.uid, now = Date.now(), live = a.status === 'open' && num(a.endsAt) > now, mineS = a.sellerId === me, lead = a.topBidder === me, bids = num(a.bids);
+  const id = esc(a.id), ms = num(a.endsAt) - now;
+  const chip = live ? (lead ? '<span class="chip paid">You lead</span>' : '<span class="chip open">Live</span>') : a.status === 'sold' ? '<span class="chip off">Sold</span>' : a.status === 'cancelled' ? '<span class="chip off">Cancelled</span>' : a.status === 'unsold' ? '<span class="chip off">No bids</span>' : '<span class="chip taken">Closing</span>';
+  let acts = '';
+  if (live && !mineS) acts = lead ? `<button class="btn sm quiet" disabled>You are leading</button>` : `<button class="btn sm pri" data-act="quickBid" data-id="${id}">Bid ${fmt(minBid(a))}</button><button class="btn sm quiet" data-act="bidModal" data-id="${id}">Other amount</button>`;
+  if (live && mineS && !bids) acts = `<button class="btn sm danger" data-act="cancelAuction" data-id="${id}" data-confirm="1">Cancel auction</button>`;
+  if (live && mineS && bids) acts = '<span class="muted" style="font-size:14px">Bids are in. It will close on time.</span>';
+  const winner = !live && a.status === 'sold' ? `<p class="d">Won by ${esc(nameOf(a.topBidder))} for ${fmt(a.topBid)}.</p>` : '';
+  return `<article class="lot${live && ms < 60000 ? ' hot' : ''}">
+    <div class="hd" style="align-items:flex-start"><h3>${esc(a.title)}</h3>${chip}</div>
+    ${a.details ? `<p class="d">${esc(a.details)}</p>` : ''}${winner}
+    <div class="meta">${avatar(a.sellerId, 22)}<span>${esc(nameOf(a.sellerId))}</span>${bids ? `<span>${bids} bid${bids === 1 ? '' : 's'}</span>` : ''}${bids && a.topBidder ? `<span>Top: ${esc(nameOf(a.topBidder))}</span>` : ''}</div>
+    <div class="bidrow"><div><small class="lbl">${bids ? (live ? 'Current bid' : 'Final bid') : 'Starting bid'}</small><span class="bid">${fmt(bids ? a.topBid : a.start)}${coinIco}</span></div>
+      <div><small class="lbl" style="text-align:right">${live ? 'Ends in' : 'Ended'}</small><div class="clock" ${live ? `data-end="${num(a.endsAt)}"` : ''}>${live ? clockText(ms) : dateText(num(a.endsAt))}</div></div></div>
+    ${acts ? `<div class="acts">${acts}</div>` : ''}</article>`;
+}
+
+views.shop = {
+  update() {
+    const me = S.uid, t = S.shop, own = S.isOwner;
+    const mineReady = S.orders.filter(o => o.buyerId === me && o.status === 'ready');
+    const toDeliver = S.orders.filter(o => o.sellerId === me && isTrade(o) && o.status === 'ready');
+    let body = '';
+    if (t === 'perks') {
+      const ps = S.perks.slice().sort((a, b) => num(a.price) - num(b.price));
+      body = ps.length ? `<div class="tix">${ps.map(p => `<article class="tk"><div class="stub"><span class="v">${fmt(p.price)}</span>${coinIco}<small>price</small></div><div class="bd"><h3>${esc(p.title)}</h3>${p.details ? `<p>${esc(p.details)}</p>` : ''}<div class="meta">${avatar('bank', 22)}<span>From the Bank</span></div><div class="acts"><button class="btn sm pri" data-act="buyPerk" data-id="${esc(p.id)}">Buy</button>${own ? `<button class="btn sm quiet" data-act="perkModal" data-id="${esc(p.id)}">Edit</button><button class="btn sm danger" data-act="delPerk" data-id="${esc(p.id)}" data-confirm="1">Remove</button>` : ''}</div></div></article>`).join('')}</div>`
+        : emptyBox('The shop is empty', own ? `Add perks your family can buy. <br><br><button class="btn pri" data-act="starterPerks">Add starter perks</button>` : 'The bank manager has not added any perks yet.');
+    } else if (t === 'market') {
+      const ls = S.listings.filter(l => l.active !== false && (l.stock == null || num(l.stock) > 0)).sort((a, b) => num(b.createdAt) - num(a.createdAt));
+      body = ls.length ? `<div class="tix">${ls.map(l => {
+        const mine = l.sellerId === me;
+        return `<article class="tk${mine ? ' mine' : ''}"><div class="stub"><span class="v">${fmt(l.price)}</span>${coinIco}<small>price</small></div><div class="bd"><h3>${esc(l.title)}</h3>${l.details ? `<p>${esc(l.details)}</p>` : ''}<div class="meta">${avatar(l.sellerId, 22)}<span>${esc(nameOf(l.sellerId))}</span>${l.stock != null ? `<span>${num(l.stock)} left</span>` : ''}</div><div class="acts">${mine ? `<button class="btn sm danger" data-act="delListing" data-id="${esc(l.id)}" data-confirm="1">Remove</button>` : `<button class="btn sm pri" data-act="buyListing" data-id="${esc(l.id)}">Buy</button>`}</div></div></article>`;
+      }).join('')}</div>` : emptyBox('Nothing for sale', 'Sell a favour, a snack, or lend something out. Set your own price.');
+    } else if (t === 'auctions') {
+      const now = Date.now();
+      const live = S.auctions.filter(a => a.status === 'open' && num(a.endsAt) > now).sort((a, b) => num(a.endsAt) - num(b.endsAt));
+      const ended = S.auctions.filter(a => !(a.status === 'open' && num(a.endsAt) > now)).sort((a, b) => num(b.endsAt) - num(a.endsAt)).slice(0, 4);
+      body = `<div class="stack">${live.length ? `<div class="lots">${live.map(lotCard).join('')}</div>` : emptyBox('No live auctions', 'Put something up. The highest bid when the clock runs out wins it.')}
+        ${ended.length ? `<section><h3 style="margin:6px 0 10px" class="muted">Recently ended</h3><div class="lots">${ended.map(lotCard).join('')}</div></section>` : ''}</div>`;
+    } else {
+      const ready = mineReady.filter(o => o.source === 'perk'), wait2 = mineReady.filter(o => o.source !== 'perk');
+      const hist = S.orders.filter(o => (o.buyerId === me || o.sellerId === me) && o.status !== 'ready').sort((a, b) => num(b.createdAt) - num(a.createdAt)).slice(0, 8);
+      const sec = (h, rows) => rows ? `<section class="card"><h2>${h}</h2><ul class="list">${rows}</ul></section>` : '';
+      const row = (o, right, sub) => `<li class="ent"><div class="tx"><b>${esc(o.title)}</b><small>${esc(sub)}</small></div>${right}</li>`;
+      body = `<div class="stack">
+        ${sec('Ready to use', ready.map(o => row(o, `<button class="btn sm pri" data-act="useOrder" data-id="${esc(o.id)}">Use it</button>`, `Bought ${ago(o.createdAt)}`)).join(''))}
+        ${sec('To deliver', toDeliver.map(o => row(o, `<button class="btn sm" data-act="deliverOrder" data-id="${esc(o.id)}">Mark delivered</button>`, `${nameOf(o.buyerId)} paid ${fmt(o.price)}`)).join(''))}
+        ${sec('Waiting for delivery', wait2.map(o => row(o, '<span class="chip taken">Pending</span>', `${nameOf(o.sellerId)} will deliver`)).join(''))}
+        ${sec('History', hist.map(o => row(o, `<span class="chip off">${o.status === 'used' ? 'Used' : 'Delivered'}</span>`, o.buyerId === me ? `Bought ${ago(o.createdAt)}` : `Sold to ${nameOf(o.buyerId)}`)).join(''))}
+        ${!ready.length && !toDeliver.length && !wait2.length && !hist.length ? emptyBox('Nothing yet', 'Perks and items you buy or win show up here, ready to use.') : ''}</div>`;
+    }
+    const act = t === 'perks' ? (own ? `<button class="btn" data-act="perkModal">${icon('plus')} Add perk</button>` : '') : t === 'market' ? `<button class="btn" data-act="listingModal">${icon('plus')} Sell something</button>` : t === 'auctions' ? `<button class="btn" data-act="auctionModal">${icon('gavel')} Start an auction</button>` : '';
+    const cnt = mineReady.filter(o => o.source === 'perk').length + toDeliver.length;
+    setHTML('#view', `
+      <div class="hd" style="margin-bottom:14px"><div><h2>Shop</h2><p class="muted">Spend your Kin on perks, trade with each other, or bid.</p></div>${act}</div>
+      <div class="seg" data-seg="shop" role="group" aria-label="Shop sections" style="margin-bottom:14px">
+        <button data-act="shopTab" data-v="perks" aria-pressed="${t === 'perks'}">Bank perks</button>
+        <button data-act="shopTab" data-v="market" aria-pressed="${t === 'market'}">Player market</button>
+        <button data-act="shopTab" data-v="auctions" aria-pressed="${t === 'auctions'}">Auctions</button>
+        <button data-act="shopTab" data-v="mine" aria-pressed="${t === 'mine'}">My stuff${cnt ? ` (${cnt})` : ''}</button></div>
+      ${body}`);
+  }
+};
+
+views.ranks = {
+  update() {
+    const rk = ranked(), me = S.uid;
+    const total = rk.reduce((s, r) => s + Math.max(0, r.bal), 0);
+    const work = Object.keys(S.players).map(id => ({ id, ...(S.stats[id] || { jobs: 0, earned: 0 }) })).filter(r => r.jobs > 0).sort((a, b) => b.jobs - a.jobs || b.earned - a.earned).slice(0, 5);
+    const luck = Object.keys(S.players).map(id => ({ id, ...(S.stats[id] || { flips: 0, flipNet: 0 }) })).filter(r => r.flips > 0).sort((a, b) => b.flipNet - a.flipNet).slice(0, 5);
+    const row = (r, i, right, crown) => `<div class="rk${i === 0 ? ' first' : ''}"><span class="n">${i + 1}</span>${avatar(r.id, 36)}<span class="nm">${esc(nameOf(r.id))}${r.id === me ? ' (you)' : ''}</span>${i === 0 && crown ? `<svg class="i crown" aria-hidden="true"><use href="#i-crown"/></svg>` : ''}${right}</div>`;
+    setHTML('#view', `
+      <div class="hd" style="margin-bottom:14px"><div><h2>Ranks</h2><p class="muted">Who has the most, who works hardest, who has the luck.</p></div></div>
+      <div class="ranks">
+        <section class="card"><div class="hd"><h2>Richest</h2><div class="muted">In circulation <b class="num" style="color:var(--text)">${fmt(total)}</b></div></div>
+          ${rk.length ? rk.map((r, i) => row(r, i, money(r.bal), true)).join('') : emptyBox('No players yet', 'Share the link so your cousins can join.')}</section>
+        <div class="stack">
+          <section class="card"><h2>Hardest workers</h2>${work.length ? work.map((r, i) => row(r, i, `<span class="muted">${r.jobs} job${r.jobs === 1 ? '' : 's'}</span>`)).join('') : emptyBox('No jobs done', 'Finish a paid job to get on this list.')}</section>
+          <section class="card"><h2>Luckiest</h2>${luck.length ? luck.map((r, i) => row(r, i, `<span class="num ${r.flipNet >= 0 ? 'up' : 'down'}">${r.flipNet >= 0 ? '+' : '−'}${fmt(Math.abs(r.flipNet))}</span>`)).join('') : emptyBox('No flips yet', 'Win a coin flip to get on this list.')}</section>
+        </div></div>`);
+  }
+};
+
+/* casino: mounted once, regions updated in place so the coin never gets rebuilt mid-flip */
+views.casino = {
+  shell: () => `
+    <div class="hd" style="margin-bottom:14px"><div><h2>Casino</h2><p class="muted">Fair coins. Every flip is saved for everyone to see.</p></div></div>
+    <div class="cgrid">
+      <section class="card" aria-label="Coin flip">
+        <div class="sides" role="group" aria-label="Your call">
+          <button class="side" data-act="side" data-v="heads">${miniCoin('heads')} Heads</button>
+          <button class="side" data-act="side" data-v="tails">${miniCoin('tails')} Tails</button></div>
+        <div class="bets" role="group" aria-label="Bet size">${BETS.map(n => `<button class="bet" data-act="bet" data-v="${n}" aria-label="Bet ${n}">${n}</button>`).join('')}</div>
+        <div class="stage" id="stage">${coin3d()}<div class="floor" id="floor"></div></div>
+        <div class="power"><div class="track"><div class="fill" id="pfill"></div><div class="ticks"></div></div><small id="phint">Tap to toss. Hold to throw higher.</small></div>
+        <button class="btn pri tossbtn" id="flipBtn" data-hold="flip">Toss</button>
+        <div class="result" id="flipResult" role="status">Pick a side and a bet.</div>
+        <div class="recent" id="recent"></div>
+        <div class="sub2" id="flipStats"></div>
+      </section>
+      <div class="stack"><section class="card" id="duels" aria-label="Duels"></section><section class="card" id="jackpot" aria-label="Jackpot"></section></div>
+    </div>`,
+  update() {
+    if (S.flipping) return;
+    const me = S.uid, b = myBal(), f = S.flip;
+    if (f.bet > Math.min(b, CFG.maxBet) && b > 0) f.bet = BETS.filter(x => x <= b).pop() || BETS[0];
+    $$('.side').forEach(el => el.setAttribute('aria-pressed', String(el.dataset.v === f.side)));
+    $$('.bet').forEach(el => { el.setAttribute('aria-pressed', String(num(el.dataset.v) === f.bet)); el.disabled = num(el.dataset.v) > b; });
+    const fb = $('#flipBtn'); fb.disabled = f.bet > b || b <= 0; fb.textContent = b <= 0 ? 'You have no Kin' : `Toss for ${fmt(f.bet)}`;
+    fb.setAttribute('aria-label', `Toss for ${fmt(f.bet)}. Press and hold to throw higher.`);
+    const mine = S.led.filter(e => e.kind === 'flip' && (e.from === me || e.to === me));
+    setHTML('#recent', mine.length ? `<span>Last ${Math.min(10, mine.length)}:</span>${mine.slice(0, 10).map(e => `<i class="${e.from === 'house' ? '' : 'l'}" title="${e.from === 'house' ? 'Won' : 'Lost'} ${fmt(e.amount)}"></i>`).join('')}` : '');
+    const net = (S.stats[me] && S.stats[me].flipNet) || 0;
+    let streak = 0; for (const e of mine) { if ((e.from === 'house') === (mine[0].from === 'house')) streak++; else break; }
+    setHTML('#flipStats', mine.length ? `<span>Net <b class="num ${net >= 0 ? 'up' : 'down'}">${net >= 0 ? '+' : '−'}${fmt(Math.abs(net))}</b></span><span>${streak} ${mine[0].from === 'house' ? 'win' : 'loss'}${streak === 1 ? '' : (mine[0].from === 'house' ? 's' : 'es')} in a row</span>` : `<span>Max bet ${CFG.maxBet}</span>`);
+    setHTML('#duels', duelsHTML());
+    setHTML('#jackpot', jackpotHTML());
+  }
+};
+function duelsHTML() {
+  const me = S.uid, open = S.duels.filter(d => d.status === 'open').sort((a, b) => num(b.createdAt) - num(a.createdAt));
+  const done = S.duels.filter(d => d.status === 'settled').sort((a, b) => num(b.settledAt) - num(a.settledAt)).slice(0, 3);
+  const other = s => (s === 'heads' ? 'tails' : 'heads');
+  return `<div class="hd"><h2>Duels</h2><button class="btn sm" data-act="duelModal">Challenge</button></div>
+    ${open.length ? open.map(d => `<div class="duel">${avatar(d.challengerId, 38)}<div class="tx"><b>${esc(nameOf(d.challengerId))}</b><small>${fmt(d.stake)} on ${esc(d.side)}</small></div>${d.challengerId === me ? `<button class="btn sm danger" data-act="cancelDuel" data-id="${esc(d.id)}" data-confirm="1">Cancel</button>` : `<button class="btn sm pri" data-act="acceptDuel" data-id="${esc(d.id)}">Take ${other(d.side)}</button>`}</div>`).join('') : emptyBox('No open duels', 'Challenge a cousin. Winner takes the stake, no house involved.')}
+    ${done.length ? `<p class="muted" style="margin-top:12px;font-size:14px">${done.map(d => `${esc(nameOf(d.winnerId))} beat ${esc(nameOf(d.winnerId === d.challengerId ? d.acceptorId : d.challengerId))} for ${fmt(d.stake)}`).join('<br>')}</p>` : ''}`;
+}
+const roundId = () => 'r' + (Math.max(0, ...S.rounds.map(r => num(String(r.id).slice(1)))) + 1);
+function ticketsOf(rid_) {
+  const by = {}; let total = 0;
+  for (const e of S.led) if (e.kind === 'ticket' && e.ref === rid_) { const q = Math.round(e.amount / CFG.ticket); by[e.by] = (by[e.by] || 0) + q; total += q; }
+  return { by, total };
+}
+function jackpotHTML() {
+  const rId = roundId(), { by, total } = ticketsOf(rId), me = S.uid, last = S.rounds.slice().sort((a, b) => num(b.drawnAt) - num(a.drawnAt))[0];
+  const holders = Object.keys(by).sort((a, b) => by[b] - by[a]);
+  return `<div class="hd"><h2>Jackpot</h2><span class="muted">Round ${esc(rId.slice(1))}</span></div>
+    <div class="pot"><p class="muted">Pot</p><p class="v">${fmt(total * CFG.ticket)}${coinIco}</p><p class="muted">${total} ticket${total === 1 ? '' : 's'} sold, ${CFG.ticket} each</p></div>
+    ${holders.length ? `<p class="muted" style="margin-bottom:12px;font-size:14.5px">${holders.map(id => `${esc(nameOf(id))} ${by[id]}`).join(' · ')}</p>` : ''}
+    <div class="stepper"><button data-act="tix" data-v="-1" aria-label="Fewer tickets">${icon('minus')}</button><output aria-live="polite">${S.tickets}</output><button data-act="tix" data-v="1" aria-label="More tickets">${icon('plus')}</button></div>
+    <button class="btn pri" style="width:100%;margin-top:12px" data-act="buyTickets" ${S.tickets * CFG.ticket > myBal() ? 'disabled' : ''}>Buy ${S.tickets} ticket${S.tickets === 1 ? '' : 's'} for ${fmt(S.tickets * CFG.ticket)}</button>
+    ${me && by[me] ? `<p class="muted" style="text-align:center;margin-top:8px;font-size:14px">You hold ${by[me]} ticket${by[me] === 1 ? '' : 's'}</p>` : ''}
+    ${S.isOwner ? `<button class="btn ghost" style="width:100%;margin-top:10px" data-act="draw" ${Object.keys(by).length < 2 ? 'disabled' : ''}>Draw the winner</button>${Object.keys(by).length < 2 ? `<p class="muted" style="text-align:center;margin-top:6px;font-size:13.5px">Needs tickets from at least 2 players.</p>` : ''}` : ''}
+    ${last ? `<p class="muted" style="margin-top:12px;font-size:14px;text-align:center">Last round: ${esc(nameOf(last.winnerId))} won ${fmt(last.pot)}</p>` : ''}`;
+}
+
+/* ---------- shell: header, nav, banners, render loop ---------- */
+function renderHeader() {
+  countTo($('#hdrBal'), dispBal(), 'hdr');
+  const p = S.players[S.uid];
+  setHTML('#meBtn', p ? `${avatar(S.uid, 34)}<span class="nm">${esc(p.name)}</span>` : `<span class="av sys" style="--a:34px">${icon('user')}</span>`);
+}
+function renderNav() {
+  buildNav();
+  const me = S.uid, badge = {
+    home: S.ious.filter(q => q.status === 'offered' && q.borrowerId === me).length,
+    jobs: S.chores.filter(c => c.status === 'submitted' && (c.posterId === me || S.isOwner)).length,
+    shop: S.orders.filter(o => o.sellerId === me && isTrade(o) && o.status === 'ready').length,
+    casino: S.duels.filter(d => d.status === 'open' && d.challengerId !== me).length
+  };
+  $$('#nav a').forEach(a => {
+    const k = a.dataset.k;
+    if (S.tab === k) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+    let d = $('.dot', a); const n = badge[k] || 0;
+    if (n && !d) { d = document.createElement('span'); d.className = 'dot'; a.appendChild(d); }
+    if (d) { if (n) { d.textContent = n; d.setAttribute('aria-label', n + ' waiting'); } else d.remove(); }
+  });
+  placeNav();
+}
+function renderBanners() {
+  const b = [];
+  if (S.demo) b.push(['', '<b>Demo mode.</b> Nothing here is saved or shared, because Firebase is not connected in this copy.']);
+  else if (!S.canWrite) b.push(['', '<b>View only.</b> You can look around, but you need edit access to play. Ask the owner to invite you as a contributor.']);
+  if (S.slow && !S.demo) b.push(['bad', 'Still connecting to the family vault. Numbers may be out of date.']);
+  if (S.err) b.push(['bad', S.err.code === 'permission-denied' ? 'The vault refused access. Check that the Firestore rules were published.' : 'Lost the connection to the vault. Reload the page to reconnect.']);
+  let el = $('#banners'); if (!el) return;
+  const html = b.map(([c, t]) => `<div class="banner ${c}" role="status">${t}</div>`).join('');
+  if (S.last['#banners'] !== html) { el.innerHTML = html; S.last['#banners'] = html; }
+}
+let viewInT = 0;
+function render() {
+  renderHeader(); renderNav(); renderBanners();
+  const ready = COLS.every(c => S.loaded[c]), v = $('#view');
+  if (!ready) { if (S.mounted !== 'skel') { S.mounted = 'skel'; S.last = {}; v.innerHTML = '<div class="skel"></div><div class="skel" style="margin-top:16px"></div>'; } return; }
+  if (S.mounted !== S.tab) {
+    S.mounted = S.tab; S.last = { '#nav': S.last['#nav'], '#banners': S.last['#banners'], '#meBtn': S.last['#meBtn'] };
+    v.innerHTML = views[S.tab].shell ? views[S.tab].shell() : '';
+    if (!RM) { v.classList.add('view-in'); clearTimeout(viewInT); viewInT = setTimeout(() => v.classList.remove('view-in'), 1100); }
+  }
+  views[S.tab].update();
+  if (S.tab === 'home') S.introDone = true;
+  placeSegs(); reveal(); onScroll();
+}
+let raf = 0;
+function schedule() { if (raf) return; raf = requestAnimationFrame(() => { raf = 0; recompute(); render(); maybeSetup(); }); }
+function maybeSetup() {
+  if (!S.uid || !COLS.every(c => S.loaded[c])) return;
+  if (S.isOwner && !S.config && !S.cfgWriting) { S.cfgWriting = true; put('config', 'main', { ownerId: S.uid, createdAt: Date.now() }).catch(() => { S.cfgWriting = false; }); }
+  if (S.canWrite && S.players[S.uid] && !S.ledger.some(e => e.id === `welcome_${S.uid}`) && !S.welcoming) { S.welcoming = true; put('ledger', `welcome_${S.uid}`, { from: 'mint', to: S.uid, amount: CFG.welcome, kind: 'welcome', note: '', by: S.uid, ts: Date.now() }).catch(() => { S.welcoming = false; }); }
+  if (S.canWrite && !S.players[S.uid] && !S.onboarding) { S.onboarding = true; profileModal(true); }
+}
+
+/* ---------- writes ---------- */
+const put = (col, id, data) => S.db.doc(`${col}/${id}`).set(data);
+function needWrite() { if (S.canWrite) return true; toast('You can look around but not play yet. Ask the owner for edit access.', 'warn'); return false; }
+function errMsg(e) {
+  const c = e && e.code;
+  if (c === 'invalid_argument' || c === 'permission-denied') return 'You are not allowed to do that.';
+  if (c === 'quota_exceeded') return 'The family vault is full. Ask the owner to clear old entries.';
+  return 'Could not save that. Check your connection and try again.';
+}
+async function guard(fn) { try { return await fn(); } catch (e) { toast(errMsg(e), 'bad'); return false; } }
+async function lease(ref, fn) {
+  const r = await ref.acquire({ holder: S.uid, ttlMs: 8000 });
+  if (!r || !r.acquired) { toast('Someone else is changing this right now. Try again in a moment.', 'warn'); return false; }
+  return fn();
+}
+function ferr(f, msg) { const el = $('.err', f); if (el) el.textContent = msg; return false; }
+async function busy(f, fn) {
+  const btns = $$('button[type=submit]', f); btns.forEach(b => (b.disabled = true));
+  try { await fn(); } catch (e) { ferr(f, errMsg(e)); } finally { btns.forEach(b => (b.disabled = false)); }
+}
+
+/* ---------- Firebase project settings (public by design; the rules protect the data) ---------- */
+const FIREBASE_CONFIG = {
+  apiKey: 'AIzaSyASUG7uKZqyUbEvrMd9LAyG8fWBCGn6pRU',
+  authDomain: 'kin-cc4a5.firebaseapp.com',
+  projectId: 'kin-cc4a5',
+  storageBucket: 'kin-cc4a5.firebasestorage.app',
+  messagingSenderId: '903930008144',
+  appId: '1:903930008144:web:0560a7414345c31d9d3755'
+};
+
+/* ---------- Firebase: Google sign-in + Firestore, behind the same db surface the page already uses ---------- */
+const FB_VERSION = '10.14.1';
+const fbOn = () => !!(FIREBASE_CONFIG.apiKey && FIREBASE_CONFIG.projectId && !/^PASTE/i.test(FIREBASE_CONFIG.apiKey) && !/^PASTE/i.test(FIREBASE_CONFIG.projectId));
+const withTimeout = (p, ms = 15000) => { let t; return Promise.race([p, new Promise((_, rej) => { t = setTimeout(() => rej({ code: 'unavailable', message: 'timeout' }), ms); })]).finally(() => clearTimeout(t)); };
+function authMsg(e) {
+  const c = (e && e.code) || '';
+  if (c === 'auth/unauthorized-domain') return `This address (${location.hostname}) is not approved yet. In Firebase open Authentication, then Settings, then Authorized domains, and add it.`;
+  if (c === 'auth/popup-closed-by-user' || c === 'auth/cancelled-popup-request') return 'Sign-in was cancelled. Tap the button to try again.';
+  if (c === 'auth/network-request-failed') return 'No connection. Check your internet and try again.';
+  if (c === 'auth/operation-not-allowed') return 'Google sign-in is not switched on in Firebase yet.';
+  return 'Could not sign in. Try again.';
+}
+function signInScreen(Au, auth) {
+  document.documentElement.classList.add('authing');
+  const v = $('#view');
+  v.innerHTML = `<section class="card auth">
+    <svg class="ico" aria-hidden="true"><use href="#i-coin"/></svg>
+    <h2>Kin</h2>
+    <p class="muted">The family currency. Sign in with Google to join or come back.</p>
+    <button class="btn pri" type="button" id="gsign">Continue with Google</button>
+    <p class="err" role="alert" id="gerr"></p>
+    <small>If sign-in fails inside another app, open this link in Chrome.</small>
+  </section>`;
+  return new Promise(resolve => {
+    const off = Au.onAuthStateChanged(auth, u => { if (u) { off(); resolve(u); } });
+    const btn = $('#gsign'), err = $('#gerr');
+    btn.addEventListener('click', async () => {
+      btn.disabled = true; err.textContent = '';
+      const provider = new Au.GoogleAuthProvider();
+      try { await Au.signInWithPopup(auth, provider); }
+      catch (e) {
+        if (e && (e.code === 'auth/popup-blocked' || e.code === 'auth/operation-not-supported-in-this-environment')) {
+          try { await Au.signInWithRedirect(auth, provider); return; } catch (e2) { e = e2; }
+        }
+        err.textContent = authMsg(e); btn.disabled = false;
+      }
+    });
+  });
+}
+async function fbConnect() {
+  const base = `https://www.gstatic.com/firebasejs/${FB_VERSION}/`;
+  const [A, Au, F] = await Promise.all([import(base + 'firebase-app.js'), import(base + 'firebase-auth.js'), import(base + 'firebase-firestore.js')]);
+  const app = A.initializeApp(FIREBASE_CONFIG), auth = Au.getAuth(app);
+  const fs = F.initializeFirestore(app, { ignoreUndefinedProperties: true });
+  await auth.authStateReady();
+  let user = auth.currentUser;
+  if (!user) user = await signInScreen(Au, auth);
+  document.documentElement.classList.remove('authing');
+  const snapOf = d => ({ id: d.id, exists: d.exists(), data: () => d.data() });
+  const db = {
+    doc(path) {
+      const ref = F.doc(fs, path);
+      return {
+        id: ref.id, path,
+        async get() { return snapOf(await withTimeout(F.getDoc(ref))); },
+        set: d => withTimeout(F.setDoc(ref, d)),
+        update: d => withTimeout(F.updateDoc(ref, d)),
+        delete: () => withTimeout(F.deleteDoc(ref)),
+        async acquire({ holder, ttlMs = 30000 }) {
+          const lref = F.doc(fs, 'leases/' + path.replace(/\//g, '__'));
+          return withTimeout(F.runTransaction(fs, async tx => {
+            const s = await tx.get(lref), now = Date.now(), l = s.exists() ? s.data() : null;
+            if (l && l.exp > now && l.holder !== holder) return { acquired: false };
+            tx.set(lref, { holder, exp: now + Math.min(Math.max(ttlMs, 1000), 600000) });
+            return { acquired: true, holder };
+          }));
+        }
+      };
+    },
+    collection(name) {
+      return {
+        path: name, doc: id => db.doc(`${name}/${id}`),
+        onSnapshot(fn, err) { return F.onSnapshot(F.collection(fs, name), s => fn({ docs: s.docs.map(snapOf), size: s.size }), err); }
+      };
+    }
+  };
+  return { db, uid: user.uid, email: user.email || '', signOut: () => Au.signOut(auth) };
+}
+
+
+/* ---------- modals ---------- */
+function profileModal(isNew) {
+  const p = S.players[S.uid] || {}, used = p.color || SWATCH[Object.keys(S.players).length % SWATCH.length];
+  openModal(`${mhead(isNew ? 'Join Kin' : 'Your profile', !isNew)}
+    <form class="form" data-form="profile" novalidate>
+      ${isNew ? `<p class="muted">Pick a name and a colour. You start with ${CFG.welcome} Kin.</p>` : ''}
+      <label class="f">Name<input type="text" name="name" maxlength="20" value="${esc(p.name || '')}" autocomplete="off" autofocus></label>
+      <fieldset class="swatches"><legend class="sr">Colour</legend>${SWATCH.map((c, i) => `<label class="sw" style="--c:${c}"><input type="radio" name="color" value="${c}"${c === used ? ' checked' : ''}><span class="sr">${SWNAMES[i]}</span></label>`).join('')}</fieldset>
+      <p class="err" role="alert"></p>
+      <button class="btn" type="submit">${isNew ? 'Join' : 'Save'}</button>
+      ${!isNew && S.isOwner ? `<button type="button" class="btn ghost" data-act="bankModal">Open the bank desk</button>` : ''}
+      ${!isNew && S.signOut ? `<button type="button" class="btn quiet" data-act="signout">Sign out${S.email ? ` (${esc(S.email)})` : ''}</button>` : ''}
+    </form>`, !isNew);
+}
+const amountQuick = (vals, field = 'amount') => `<div class="quick">${vals.map(v => `<button type="button" class="btn sm quiet" data-act="setAmt" data-v="${v}" data-f="${field}">${v}</button>`).join('')}</div>`;
+
+const acts = {}, forms = {};
+acts.closeModal = () => { closeModal(); S.onboarding = false; };
+acts.profile = () => profileModal(false);
+acts.signout = async () => { try { await S.signOut(); } finally { location.reload(); } };
+acts.setAmt = ({ v, f }, el) => { const form = el.closest('form'); if (form && form.elements[f || 'amount']) form.elements[f || 'amount'].value = v; };
+acts.feed = ({ v }) => { S.feed = v; schedule(); };
+acts.jf = ({ v }) => { S.jf = v; schedule(); };
+acts.shopTab = ({ v }) => { S.shop = v; schedule(); };
+
+acts.sendModal = () => {
+  if (!needWrite()) return;
+  const others = Object.keys(S.players).filter(id => id !== S.uid);
+  openModal(`${mhead('Send Kin')}
+    <form class="form" data-form="send" novalidate>
+      ${others.length ? `<fieldset class="pickers"><legend class="sr">Send to</legend>${others.map(id => `<label class="pcard"><input type="radio" name="to" value="${esc(id)}">${avatar(id, 32)}<span class="n">${esc(nameOf(id))}</span></label>`).join('')}</fieldset>` : emptyBox('No one to send to yet', 'Share the link so your cousins can join.')}
+      <label class="f"><span>Amount <span class="hint">You have ${fmt(myBal())}</span></span><input type="number" name="amount" min="1" step="1" inputmode="numeric" placeholder="0"></label>
+      ${amountQuick([5, 10, 25, 50])}
+      <label class="f"><span>Note <span class="hint">Optional</span></span><input type="text" name="note" maxlength="60" placeholder="Thanks for the lift" autocomplete="off"></label>
+      <p class="err" role="alert"></p>
+      ${others.length ? '<button class="btn" type="submit">Send</button>' : ''}
+    </form>`);
+};
+forms.send = async f => {
+  if (!needWrite()) return;
+  const to = f.elements.to && f.elements.to.value, amt = num(f.elements.amount.value), note = f.elements.note.value.trim().slice(0, 60);
+  if (!to) return ferr(f, 'Pick who to send to.');
+  if (amt < 1) return ferr(f, 'Enter an amount of at least 1.');
+  if (amt > myBal()) return ferr(f, `You only have ${fmt(myBal())} Kin.`);
+  await busy(f, async () => { await put('ledger', rid('send'), { from: S.uid, to, amount: amt, kind: 'send', note, by: S.uid, ts: Date.now() }); flyCoins({ n: Math.min(8, 3 + Math.round(amt / 20)), dir: 'out' }); closeModal(); toast(`Sent ${fmt(amt)} to ${nameOf(to)}`, 'ok'); });
+};
+
+forms.profile = async f => {
+  if (!needWrite()) return;
+  const name = f.elements.name.value.trim().slice(0, 20), color = f.elements.color.value;
+  if (!name) return ferr(f, 'Enter a name.');
+  await busy(f, async () => {
+    const old = S.players[S.uid];
+    await put('players', S.uid, { name, color, joinedAt: (old && old.joinedAt) || Date.now() });
+    if (!old) await put('ledger', `welcome_${S.uid}`, { from: 'mint', to: S.uid, amount: CFG.welcome, kind: 'welcome', note: '', by: S.uid, ts: Date.now() });
+    closeModal(); S.onboarding = false;
+    if (!old) { burst(100); toast(`Welcome, ${name}. ${CFG.welcome} Kin added.`, 'ok'); }
+  });
+};
+
+/* weekly allowance */
+acts.allowance = async () => {
+  if (!needWrite()) return;
+  const al = allowInfo(); if (al.claimed) return;
+  await guard(async () => {
+    await put('ledger', `allow_${S.uid}_${al.wk}`, { from: 'mint', to: S.uid, amount: al.amount, kind: 'allowance', note: '', by: S.uid, ts: Date.now() });
+    burst(al.amount * 2); toast(`+${fmt(al.amount)} Kin. That is your allowance for this week.`, 'ok');
+  });
+};
+
+/* jobs */
+acts.postJob = () => {
+  if (!needWrite()) return;
+  openModal(`${mhead('Post a job')}
+    <form class="form" data-form="job" novalidate>
+      <label class="f">What needs doing?<input type="text" name="title" maxlength="60" placeholder="Wash the dishes" autocomplete="off" autofocus></label>
+      <label class="f"><span>Details <span class="hint">Optional</span></span><textarea name="details" maxlength="200" placeholder="After dinner, including the pots."></textarea></label>
+      <label class="f"><span>Pay <span class="hint">You have ${fmt(myBal())}. It is locked until the job is paid or cancelled.</span></span><input type="number" name="reward" min="1" max="9999" step="1" inputmode="numeric" placeholder="20"></label>
+      ${amountQuick([10, 20, 30, 50], 'reward')}
+      <p class="err" role="alert"></p><button class="btn" type="submit">Post job</button>
+    </form>`);
+};
+forms.job = async f => {
+  if (!needWrite()) return;
+  const title = f.elements.title.value.trim().slice(0, 60), details = f.elements.details.value.trim().slice(0, 200), reward = num(f.elements.reward.value);
+  if (title.length < 2) return ferr(f, 'Give the job a short name.');
+  if (reward < 1 || reward > 9999) return ferr(f, 'Set the pay between 1 and 9,999.');
+  if (reward > myBal()) return ferr(f, `You only have ${fmt(myBal())} Kin.`);
+  await busy(f, async () => {
+    const id = rid('c'), now = Date.now();
+    await put('ledger', `esc_${id}`, { from: S.uid, to: 'escrow', amount: reward, kind: 'escrow', note: title, ref: id, by: S.uid, ts: now });
+    try { await put('chores', id, { title, details, reward, posterId: S.uid, workerId: null, status: 'open', createdAt: now, updatedAt: now }); }
+    catch (e) { await S.db.doc(`ledger/esc_${id}`).delete().catch(() => {}); throw e; }
+    closeModal(); toast(`Job posted. ${fmt(reward)} Kin is locked until it is done.`, 'ok');
+  });
+};
+async function choreOp(id, fn) {
+  if (!needWrite()) return;
+  await guard(async () => { const ref = S.db.doc(`chores/${id}`); await lease(ref, async () => { const c = (await ref.get()).data(); if (!c) return toast('That job no longer exists.', 'warn'); return fn(ref, c); }); });
+}
+acts.takeJob = ({ id }) => choreOp(id, async (ref, c) => {
+  if (c.status !== 'open') return toast('Someone already took that job.', 'warn');
+  if (c.posterId === S.uid) return toast('That is your own job.', 'warn');
+  await ref.update({ status: 'claimed', workerId: S.uid, updatedAt: Date.now() }); toast('Job taken. When you are finished, tap Mark done.', 'ok');
+});
+acts.doneJob = ({ id }) => choreOp(id, async (ref, c) => {
+  if (c.status !== 'claimed' || c.workerId !== S.uid) return toast('That job is not yours to finish.', 'warn');
+  await ref.update({ status: 'submitted', updatedAt: Date.now() }); toast(`Sent to ${nameOf(c.posterId)} for approval.`, 'ok');
+});
+acts.dropJob = ({ id }) => choreOp(id, async (ref, c) => {
+  if (c.status !== 'claimed' || c.workerId !== S.uid) return;
+  await ref.update({ status: 'open', workerId: null, updatedAt: Date.now() }); toast('Job put back on the board.', 'ok');
+});
+acts.redoJob = ({ id }) => choreOp(id, async (ref, c) => {
+  if (c.status !== 'submitted' || !(c.posterId === S.uid || S.isOwner)) return;
+  await ref.update({ status: 'claimed', updatedAt: Date.now() }); toast('Sent back to the worker.', 'ok');
+});
+acts.approveJob = ({ id }) => choreOp(id, async (ref, c) => {
+  if (c.status !== 'submitted' || !(c.posterId === S.uid || S.isOwner)) return;
+  await put('ledger', `pay_${id}`, { from: 'escrow', to: c.workerId, amount: num(c.reward), kind: 'payout', note: c.title, ref: id, by: S.uid, ts: Date.now() });
+  await ref.update({ status: 'paid', paidAt: Date.now(), updatedAt: Date.now() });
+  burst(80); toast(`Paid ${fmt(c.reward)} Kin to ${nameOf(c.workerId)}.`, 'ok');
+});
+acts.cancelJob = ({ id }) => choreOp(id, async (ref, c) => {
+  if (!['open', 'claimed'].includes(c.status) || !(c.posterId === S.uid || S.isOwner)) return;
+  await put('ledger', `ref_${id}`, { from: 'escrow', to: c.posterId, amount: num(c.reward), kind: 'refund', note: c.title, ref: id, by: S.uid, ts: Date.now() });
+  await ref.update({ status: 'cancelled', updatedAt: Date.now() }); toast('Job cancelled. The pay went back to the poster.', 'ok');
+});
+
+/* shop */
+acts.starterPerks = async () => {
+  if (!S.isOwner || !needWrite()) return;
+  await guard(async () => { for (let i = 0; i < STARTER.length; i++) { const [title, details, price] = STARTER[i]; await put('perks', `p${i + 1}_${Date.now().toString(36)}`, { title, details, price, createdAt: Date.now() + i }); } toast('Starter perks added.', 'ok'); });
+};
+acts.perkModal = ({ id }) => {
+  if (!S.isOwner) return;
+  const p = S.perks.find(x => x.id === id) || {};
+  openModal(`${mhead(id ? 'Edit perk' : 'Add perk')}
+    <form class="form" data-form="perk" data-id="${esc(id || '')}" novalidate>
+      <label class="f">Name<input type="text" name="title" maxlength="50" value="${esc(p.title || '')}" autocomplete="off" autofocus></label>
+      <label class="f"><span>Details <span class="hint">Optional</span></span><textarea name="details" maxlength="160">${esc(p.details || '')}</textarea></label>
+      <label class="f">Price<input type="number" name="price" min="1" max="9999" step="1" inputmode="numeric" value="${p.price ? num(p.price) : ''}"></label>
+      <p class="err" role="alert"></p><button class="btn" type="submit">${id ? 'Save perk' : 'Add perk'}</button></form>`);
+};
+forms.perk = async f => {
+  const title = f.elements.title.value.trim().slice(0, 50), details = f.elements.details.value.trim().slice(0, 160), price = num(f.elements.price.value), id = f.dataset.id;
+  if (title.length < 2) return ferr(f, 'Give the perk a name.');
+  if (price < 1 || price > 9999) return ferr(f, 'Set a price between 1 and 9,999.');
+  await busy(f, async () => { const old = S.perks.find(x => x.id === id); await put('perks', id || rid('p'), { title, details, price, createdAt: (old && old.createdAt) || Date.now() }); closeModal(); toast('Perk saved.', 'ok'); });
+};
+acts.delPerk = async ({ id }) => { if (!S.isOwner) return; await guard(async () => { await S.db.doc(`perks/${id}`).delete(); toast('Perk removed.', 'ok'); }); };
+acts.listingModal = () => {
+  if (!needWrite()) return;
+  openModal(`${mhead('Sell something')}
+    <form class="form" data-form="listing" novalidate>
+      <label class="f">What are you selling?<input type="text" name="title" maxlength="50" placeholder="Wash your bike" autocomplete="off" autofocus></label>
+      <label class="f"><span>Details <span class="hint">Optional</span></span><textarea name="details" maxlength="160" placeholder="Includes the tyres."></textarea></label>
+      <label class="f">Price<input type="number" name="price" min="1" max="9999" step="1" inputmode="numeric" placeholder="30"></label>
+      <label class="f"><span>How many? <span class="hint">Leave empty for unlimited</span></span><input type="number" name="stock" min="1" max="99" step="1" inputmode="numeric"></label>
+      <p class="err" role="alert"></p><button class="btn" type="submit">List it</button></form>`);
+};
+forms.listing = async f => {
+  if (!needWrite()) return;
+  const title = f.elements.title.value.trim().slice(0, 50), details = f.elements.details.value.trim().slice(0, 160), price = num(f.elements.price.value), sraw = f.elements.stock.value.trim();
+  if (title.length < 2) return ferr(f, 'Say what you are selling.');
+  if (price < 1 || price > 9999) return ferr(f, 'Set a price between 1 and 9,999.');
+  const stock = sraw === '' ? null : Math.min(99, Math.max(1, num(sraw)));
+  await busy(f, async () => { await put('listings', rid('l'), { sellerId: S.uid, title, details, price, stock, active: true, createdAt: Date.now() }); closeModal(); toast('Listed in the player market.', 'ok'); });
+};
+acts.delListing = async ({ id }) => { if (!needWrite()) return; await guard(async () => { await S.db.doc(`listings/${id}`).delete(); toast('Listing removed.', 'ok'); }); };
+function buyConfirm(src, id) {
+  if (!needWrite()) return;
+  const it = src === 'perk' ? S.perks.find(x => x.id === id) : S.listings.find(x => x.id === id); if (!it) return;
+  const price = num(it.price), after = myBal() - price;
+  openModal(`${mhead('Buy this?')}
+    <div class="form"><div><h3>${esc(it.title)}</h3>${it.details ? `<p class="muted">${esc(it.details)}</p>` : ''}</div>
+      <p>Price ${money(price)}<br><span class="muted">You have ${fmt(myBal())}${after >= 0 ? `. After buying: ${fmt(after)}.` : '.'}</span></p>
+      ${after < 0 ? `<p class="err">You need ${fmt(-after)} more Kin.</p>` : ''}
+      <button class="btn pri" data-act="confirmBuy" data-src="${src}" data-id="${esc(id)}" data-t="${esc(it.title)}" ${after < 0 ? 'disabled' : ''}>Buy for ${fmt(price)}</button>
+      <button class="btn quiet" data-act="closeModal">Not now</button></div>`);
+}
+acts.buyPerk = ({ id }) => buyConfirm('perk', id);
+acts.buyListing = ({ id }) => buyConfirm('market', id);
+async function purchase(src, id) {
+  const me = S.uid;
+  const finish = async (l, price, sellerId) => {
+    const oid = rid('o'), now = Date.now();
+    await put('ledger', `buy_${oid}`, { from: me, to: sellerId, amount: price, kind: 'buy', note: l.title, ref: oid, by: me, ts: now });
+    try { await put('orders', oid, { source: src, listingId: id, buyerId: me, sellerId, title: l.title, price, status: 'ready', createdAt: now }); }
+    catch (e) { await S.db.doc(`ledger/buy_${oid}`).delete().catch(() => {}); throw e; }
+  };
+  if (src === 'perk') {
+    const p = S.perks.find(x => x.id === id); if (!p) return 'That perk is gone.';
+    if (myBal() < num(p.price)) return `You need ${fmt(p.price)} Kin.`;
+    await finish(p, num(p.price), 'bank'); return null;
+  }
+  const ref = S.db.doc(`listings/${id}`);
+  return lease(ref, async () => {
+    const l = (await ref.get()).data();
+    if (!l || l.active === false) return 'That listing is gone.';
+    if (l.sellerId === me) return 'That is your own listing.';
+    if (l.stock != null && num(l.stock) <= 0) return 'Sold out.';
+    if (myBal() < num(l.price)) return `You need ${fmt(l.price)} Kin.`;
+    await finish(l, num(l.price), l.sellerId);
+    if (l.stock != null) await ref.update({ stock: num(l.stock) - 1 });
+    return null;
+  });
+}
+acts.confirmBuy = async ({ src, id, t }, el) => {
+  el.disabled = true;
+  const r = await guard(() => purchase(src, id));
+  if (r === false) { el.disabled = false; return; }
+  if (typeof r === 'string') { el.disabled = false; return toast(r, 'warn'); }
+  flyCoins({ n: 5, dir: 'out' }); closeModal(); toast(`Bought ${t}. Find it under My stuff.`, 'ok');
+};
+acts.useOrder = ({ id }) => { if (!needWrite()) return; guard(async () => { await S.db.doc(`orders/${id}`).update({ status: 'used', usedAt: Date.now() }); toast('Marked as used. Tell the family to honour it.', 'ok'); }); };
+acts.deliverOrder = ({ id }) => { if (!needWrite()) return; guard(async () => { await S.db.doc(`orders/${id}`).update({ status: 'done', doneAt: Date.now() }); toast('Marked as delivered.', 'ok'); }); };
+
+/* casino: coin flip vs the house */
+acts.side = ({ v }) => { if (S.flipping) return; S.flip.side = v; schedule(); };
+acts.bet = ({ v }) => { if (S.flipping) return; S.flip.bet = num(v); schedule(); };
+/* coin toss: press and hold to charge the throw, release to toss. A quick tap is a gentle toss. */
+const CH = { on: false, t0: 0, p: 0, raf: 0 };
+function flipStart() {
+  if (S.flipping || CH.on || !needWrite()) return;
+  const { bet } = S.flip, b = myBal();
+  if (bet > b) return toast('You do not have enough Kin for that bet.', 'warn');
+  if (bet > CFG.maxBet) return toast(`Max bet is ${CFG.maxBet}.`, 'warn');
+  CH.on = true; CH.t0 = performance.now(); CH.p = 0;
+  const stage = $('#stage'), spin = $('.spin', stage), res = $('#flipResult');
+  res.className = 'result'; res.textContent = 'Charging…';
+  const r = stage.getBoundingClientRect();
+  if (r.top < 70 || r.bottom > innerHeight - 30) stage.scrollIntoView({ block: 'center', behavior: RM ? 'auto' : 'smooth' });
+  const cur = Number(spin.dataset.a || 0);
+  (function loop(now) {
+    if (!CH.on) return;
+    const t = Math.min(1, (now - CH.t0) / 1100); CH.p = 1 - Math.pow(1 - t, 2);
+    $('#pfill').style.setProperty('--p', CH.p.toFixed(3));
+    const msg = $('#phint'); if (msg) msg.textContent = CH.p < 0.35 ? 'Keep holding for a higher throw' : CH.p < 0.9 ? 'Building power' : 'Full power. Let go';
+    if (!RM) {
+      const j = CH.p > 0.8 ? (Math.random() - 0.5) * 3 : 0;
+      spin.style.transform = `translate(${j.toFixed(1)}px,${(CH.p * 10).toFixed(1)}px) scale(${(1 - CH.p * 0.06).toFixed(3)}) rotateX(${cur}deg)`;
+    }
+    CH.raf = requestAnimationFrame(loop);
+  })(CH.t0);
+}
+function flipRelease() {
+  if (!CH.on) return;
+  CH.on = false; cancelAnimationFrame(CH.raf);
+  const held = performance.now() - CH.t0;
+  flipNow(held < 220 ? 0.35 : Math.max(0.35, CH.p));
+}
+async function flipNow(power) {
+  const { side, bet } = S.flip, b = myBal();
+  S.flipping = true; S.freeze = { bal: b };
+  const fb = $('#flipBtn'), res = $('#flipResult'), stage = $('#stage'), spin = $('.spin', stage);
+  fb.disabled = true; res.className = 'result'; res.textContent = 'In the air…';
+  $$('.side,.bet').forEach(x => (x.disabled = true));
+  const result = tossResult(), win = result === side, id = rid('flip');
+  const entry = win ? { from: 'house', to: S.uid } : { from: S.uid, to: 'house' };
+  const write = put('ledger', id, { ...entry, amount: bet, kind: 'flip', note: `Called ${side}, landed ${result}`, by: S.uid, ts: Date.now() });
+  const room = Math.max(70, stage.clientHeight - $('.coin', stage).clientWidth - 62 - 8);
+  try { if (navigator.vibrate) navigator.vibrate(12); } catch (e) { /* ignore */ }
+  const [w] = await Promise.allSettled([write, tossCoin(spin, result, { power, room, floor: $('#floor') })]);
+  S.flipping = false; S.freeze = null;
+  $$('.side').forEach(x => (x.disabled = false));
+  const pf = $('#pfill'); if (pf) pf.style.setProperty('--p', 0);
+  const pm = $('#phint'); if (pm) pm.textContent = 'Tap to toss. Hold to throw higher.';
+  if (w.status === 'rejected') {
+    res.className = 'result'; res.textContent = 'That flip could not be saved, so no Kin moved.'; toast(errMsg(w.reason), 'bad');
+  } else {
+    res.className = 'result';
+    res.innerHTML = `<span class="stamp ${win ? 'win' : 'lose'}">${win ? '+' : '−'}${fmt(bet)}</span><span class="st">${result === 'heads' ? 'Heads' : 'Tails'}. You called ${side}.</span>`;
+    if (win) burst(bet * 2);
+  }
+  schedule();
+}
+
+/* duels */
+acts.duelModal = () => {
+  if (!needWrite()) return;
+  openModal(`${mhead('Challenge someone')}
+    <form class="form" data-form="duel" novalidate>
+      <p class="muted">Pick a side and a stake. Whoever takes the duel gets the other side. Winner takes the stake.</p>
+      <div class="sides" role="radiogroup" aria-label="Your side">
+        <label class="pcard"><input type="radio" name="side" value="heads" checked>${miniCoin('heads')}<span class="n">Heads</span></label>
+        <label class="pcard"><input type="radio" name="side" value="tails">${miniCoin('tails')}<span class="n">Tails</span></label></div>
+      <label class="f"><span>Stake <span class="hint">You have ${fmt(myBal())}. Max ${CFG.maxBet}.</span></span><input type="number" name="stake" min="1" max="${CFG.maxBet}" step="1" inputmode="numeric" placeholder="25"></label>
+      ${amountQuick([10, 25, 50, 100], 'stake')}
+      <p class="err" role="alert"></p><button class="btn" type="submit">Post duel</button></form>`);
+};
+forms.duel = async f => {
+  if (!needWrite()) return;
+  const side = f.elements.side.value, stake = num(f.elements.stake.value);
+  if (stake < 1 || stake > CFG.maxBet) return ferr(f, `Stake must be between 1 and ${CFG.maxBet}.`);
+  if (stake > myBal()) return ferr(f, `You only have ${fmt(myBal())} Kin.`);
+  await busy(f, async () => { await put('duels', rid('d'), { challengerId: S.uid, side, stake, status: 'open', createdAt: Date.now() }); closeModal(); toast('Duel posted. Waiting for a taker.', 'ok'); });
+};
+acts.cancelDuel = ({ id }) => { if (!needWrite()) return; guard(async () => { const ref = S.db.doc(`duels/${id}`); await lease(ref, async () => { const d = (await ref.get()).data(); if (d && d.status === 'open' && d.challengerId === S.uid) await ref.update({ status: 'cancelled' }); }); }); };
+acts.acceptDuel = async ({ id }) => {
+  if (!needWrite()) return;
+  const d0 = S.duels.find(x => x.id === id); if (!d0 || d0.challengerId === S.uid) return;
+  if (myBal() < d0.stake) return toast(`You need ${fmt(d0.stake)} Kin to take this duel.`, 'warn');
+  if ((S.bal[d0.challengerId] || 0) < d0.stake) return toast(`${nameOf(d0.challengerId)} cannot cover that stake right now.`, 'warn');
+  const ref = S.db.doc(`duels/${id}`);
+  let d, r;
+  try { r = await ref.acquire({ holder: S.uid, ttlMs: 15000 }); if (!r || !r.acquired) return toast('Someone is taking that duel right now.', 'warn'); d = (await ref.get()).data(); } catch (e) { return toast(errMsg(e), 'bad'); }
+  if (!d || d.status !== 'open') return toast('That duel is already taken.', 'warn');
+  const result = tossResult(), winner = result === d.side ? d.challengerId : S.uid, loser = winner === S.uid ? d.challengerId : S.uid;
+  openModal(`${mhead('Duel', false)}<div class="coin-modal"><div class="stage2">${coin3d()}<div class="floor" id="mfloor"></div></div><p class="roll" id="duelOut">In the air…</p></div>`, false);
+  S.freeze = { bal: myBal() };
+  const write = (async () => {
+    await put('ledger', `duel_${id}`, { from: loser, to: winner, amount: d.stake, kind: 'duel', note: '', ref: id, by: S.uid, ts: Date.now() });
+    await ref.update({ status: 'settled', acceptorId: S.uid, result, winnerId: winner, settledAt: Date.now() });
+  })();
+  const [w] = await Promise.allSettled([write, tossCoin($('#modal .spin'), result, { power: 0.7, room: 120, floor: $('#mfloor') })]);
+  S.freeze = null;
+  const out = $('#duelOut'); if (!out) return schedule();
+  if (w.status === 'rejected') out.textContent = 'That duel could not be saved. No Kin moved.';
+  else { const won = winner === S.uid; out.innerHTML = `${result === 'heads' ? 'Heads' : 'Tails'}.<br>${won ? `You win ${fmt(d.stake)}` : `${esc(nameOf(winner))} wins ${fmt(d.stake)}`}`; out.style.color = won ? 'var(--brand)' : 'var(--clay)'; if (won) burst(100); }
+  out.insertAdjacentHTML('afterend', '<button class="btn" data-act="closeModal" style="min-width:160px">Close</button>');
+  schedule();
+};
+
+/* jackpot */
+acts.tix = ({ v }) => { S.tickets = Math.min(10, Math.max(1, S.tickets + num(v))); schedule(); };
+acts.buyTickets = async () => {
+  if (!needWrite()) return;
+  const q = S.tickets, cost = q * CFG.ticket;
+  if (cost > myBal()) return toast('You do not have enough Kin for that.', 'warn');
+  await guard(async () => { await put('ledger', rid('tix'), { from: S.uid, to: 'pot', amount: cost, kind: 'ticket', note: `${q} ticket${q === 1 ? '' : 's'}`, ref: roundId(), by: S.uid, ts: Date.now() }); toast(`Bought ${q} ticket${q === 1 ? '' : 's'}. Good luck.`, 'ok'); });
+};
+acts.draw = async () => {
+  if (!S.isOwner || !needWrite()) return;
+  const rId = roundId(), { by, total } = ticketsOf(rId), ids = Object.keys(by);
+  if (ids.length < 2) return toast('Needs tickets from at least 2 players.', 'warn');
+  let pick = rnd(total), winner = ids[0];
+  for (const id of ids) { if (pick < by[id]) { winner = id; break; } pick -= by[id]; }
+  const pot = total * CFG.ticket;
+  openModal(`${mhead('Jackpot draw', false)}<div class="coin-modal"><p class="muted">${fmt(pot)} Kin in the pot</p><p class="roll" id="rollOut">&nbsp;</p></div>`, false);
+  const names = ids.map(nameOf), out = $('#rollOut');
+  const save = (async () => {
+    await put('ledger', `jp_${rId}`, { from: 'pot', to: winner, amount: pot, kind: 'jackpot', note: `Round ${rId.slice(1)}`, ref: rId, by: S.uid, ts: Date.now() });
+    await put('rounds', rId, { winnerId: winner, pot, tickets: total, drawnAt: Date.now() });
+  })();
+  let delay = 50;
+  for (let i = 0; i < 16; i++) { out.textContent = names[i % names.length]; await wait(RM ? 30 : delay); delay *= 1.13; }
+  const [w] = await Promise.allSettled([save]);
+  if (w.status === 'rejected') out.textContent = 'The draw could not be saved. Try again.';
+  else { out.textContent = nameOf(winner); out.style.color = 'var(--brand)'; burst(160); }
+  out.insertAdjacentHTML('afterend', '<button class="btn" data-act="closeModal" style="min-width:160px">Close</button>');
+};
+
+/* bank desk (owner) */
+acts.bankModal = () => {
+  if (!S.isOwner) return;
+  const pl = Object.keys(S.players);
+  openModal(`${mhead('Bank desk')}
+    <form class="form" data-form="bank" novalidate>
+      <p class="muted">Give coins as a reward, or fine someone. Everyone can see these in the activity feed.</p>
+      <label class="f">Player<select name="to">${pl.map(id => `<option value="${esc(id)}">${esc(nameOf(id))}</option>`).join('')}</select></label>
+      <label class="f">Amount<input type="number" name="amount" min="1" max="9999" step="1" inputmode="numeric" placeholder="20"></label>
+      <label class="f"><span>Reason <span class="hint">Optional</span></span><input type="text" name="note" maxlength="60" placeholder="Helped with the shopping" autocomplete="off"></label>
+      <p class="err" role="alert"></p>
+      <div class="row"><button class="btn pri" type="submit" data-kind="grant">Give coins</button><button class="btn danger" type="submit" data-kind="fine">Fine</button></div>
+    </form>
+    <form class="form" data-form="allowcfg" novalidate style="margin-top:20px;padding-top:18px;border-top:1px solid var(--line)">
+      <label class="f"><span>Weekly allowance <span class="hint">Now ${fmt(allowAmt())}. Each player can claim once a week.</span></span><input type="number" name="allowance" min="1" max="${CFG.allowanceMax}" step="1" inputmode="numeric" value="${allowAmt()}"></label>
+      <p class="err" role="alert"></p><button class="btn quiet" type="submit">Save allowance</button>
+    </form>`);
+};
+forms.bank = async (f, sub) => {
+  if (!S.isOwner || !needWrite()) return;
+  const to = f.elements.to.value, amt = num(f.elements.amount.value), note = f.elements.note.value.trim().slice(0, 60), kind = (sub && sub.dataset.kind) || 'grant';
+  if (!to) return ferr(f, 'Pick a player.');
+  if (amt < 1 || amt > 9999) return ferr(f, 'Enter an amount between 1 and 9,999.');
+  await busy(f, async () => {
+    if (kind === 'fine') {
+      const take = Math.min(amt, S.bal[to] || 0); if (take < 1) return ferr(f, `${nameOf(to)} has nothing to fine.`);
+      await put('ledger', rid('fine'), { from: to, to: 'bank', amount: take, kind: 'fine', note, by: S.uid, ts: Date.now() }); toast(`Fined ${nameOf(to)} ${fmt(take)}.`, 'warn');
+    } else { await put('ledger', rid('grant'), { from: 'mint', to, amount: amt, kind: 'grant', note, by: S.uid, ts: Date.now() }); toast(`Gave ${nameOf(to)} ${fmt(amt)} Kin.`, 'ok'); }
+    closeModal();
+  });
+};
+
+forms.allowcfg = async f => {
+  if (!S.isOwner || !needWrite()) return;
+  const v = num(f.elements.allowance.value);
+  if (v < 1 || v > CFG.allowanceMax) return ferr(f, `Pick an amount between 1 and ${CFG.allowanceMax}.`);
+  await busy(f, async () => {
+    const ref = S.db.doc('config/main');
+    if (S.config) await ref.update({ allowance: v }); else await ref.set({ ownerId: S.uid, createdAt: Date.now(), allowance: v });
+    closeModal(); toast(`Weekly allowance is now ${fmt(v)}.`, 'ok');
+  });
+};
+
+/* ---------- IOUs ---------- */
+function quoteText(f) {
+  const P = num(f.elements.amount.value), r = num((f.querySelector('input[name=rate]:checked') || {}).value), W = num((f.querySelector('input[name=weeks]:checked') || {}).value) || 1;
+  if (P < 1) return 'Enter an amount to see the repayment.';
+  const I = Math.min(P, Math.round(P * r / 100 * W));
+  return `They repay <b>${fmt(P + I)}</b> after ${W} week${W === 1 ? '' : 's'}: ${fmt(P)} plus ${fmt(I)} interest. Each late week adds another ${r}%, up to double the amount borrowed.`;
+}
+acts.lendModal = () => {
+  if (!needWrite()) return;
+  const others = Object.keys(S.players).filter(id => id !== S.uid);
+  const opts = (name, vals, def, fmtv) => `<fieldset class="pickers opts" style="grid-template-columns:repeat(${vals.length},1fr)"><legend class="lg">${name === 'rate' ? 'Interest per week' : 'Repay within'}</legend>${vals.map(v => `<label class="pcard"><input type="radio" name="${name}" value="${v}"${v === def ? ' checked' : ''}><span class="n">${fmtv(v)}</span></label>`).join('')}</fieldset>`;
+  openModal(`${mhead('Lend Kin')}
+    <form class="form" data-form="iou" novalidate>
+      <p class="muted">Your Kin is held until they accept. If they say no, it comes straight back.</p>
+      ${others.length ? `<fieldset class="pickers"><legend class="sr">Lend to</legend>${others.map(id => `<label class="pcard"><input type="radio" name="to" value="${esc(id)}">${avatar(id, 32)}<span class="n">${esc(nameOf(id))}</span></label>`).join('')}</fieldset>` : emptyBox('No one to lend to yet', 'Share the link so your cousins can join.')}
+      <label class="f"><span>Amount <span class="hint">You have ${fmt(myBal())}</span></span><input type="number" name="amount" min="1" max="9999" step="1" inputmode="numeric" placeholder="0"></label>
+      ${amountQuick([10, 25, 50, 100])}
+      ${opts('rate', [0, 5, 10, 15], 10, v => v + '%')}
+      ${opts('weeks', [1, 2, 4], 2, v => v + (v === 1 ? ' week' : ' weeks'))}
+      <label class="f"><span>Note <span class="hint">Optional</span></span><input type="text" name="note" maxlength="60" placeholder="For the game pass" autocomplete="off"></label>
+      <div class="quote" id="quote" aria-live="polite">Enter an amount to see the repayment.</div>
+      <p class="err" role="alert"></p>
+      ${others.length ? '<button class="btn pri" type="submit">Send offer</button>' : ''}
+    </form>`);
+};
+forms.iou = async f => {
+  if (!needWrite()) return;
+  const to = f.elements.to && f.elements.to.value, amt = num(f.elements.amount.value), note = f.elements.note.value.trim().slice(0, 60);
+  const rate = num(f.querySelector('input[name=rate]:checked').value), weeks = num(f.querySelector('input[name=weeks]:checked').value);
+  if (!to) return ferr(f, 'Pick who to lend to.');
+  if (amt < 1 || amt > 9999) return ferr(f, 'Lend between 1 and 9,999.');
+  if (amt > myBal()) return ferr(f, `You only have ${fmt(myBal())} Kin.`);
+  if (rate < 0 || rate > CFG.iouMaxRate || weeks < 1 || weeks > CFG.iouMaxWeeks) return ferr(f, 'Check the interest and the term.');
+  await busy(f, async () => {
+    const id = rid('q'), now = Date.now();
+    await put('ledger', `lf_${id}`, { from: S.uid, to: 'escrow', amount: amt, kind: 'loanfund', note: note || `Offer to ${nameOf(to)}`, ref: id, by: S.uid, ts: now });
+    try { await put('ious', id, { lenderId: S.uid, borrowerId: to, principal: amt, rate, weeks, note, status: 'offered', createdAt: now }); }
+    catch (e) { await S.db.doc(`ledger/lf_${id}`).delete().catch(() => {}); throw e; }
+    closeModal(); toast(`Offer sent. ${fmt(amt)} is held until ${nameOf(to)} accepts.`, 'ok');
+  });
+};
+async function iouOp(id, fn) {
+  if (!needWrite()) return;
+  await guard(async () => { const ref = S.db.doc(`ious/${id}`); await lease(ref, async () => { const q = (await ref.get()).data(); if (!q) return toast('That IOU no longer exists.', 'warn'); return fn(ref, { ...q, id }); }); });
+}
+acts.iouAccept = ({ id }) => iouOp(id, async (ref, q) => {
+  if (q.status !== 'offered' || q.borrowerId !== S.uid) return toast('That offer is no longer available.', 'warn');
+  const now = Date.now(), dueAt = now + num(q.weeks) * WEEK;
+  await put('ledger', `ln_${id}`, { from: 'escrow', to: S.uid, amount: num(q.principal), kind: 'loan', note: `Loan from ${nameOf(q.lenderId)}`, ref: id, by: S.uid, ts: now });
+  await ref.update({ status: 'active', acceptedAt: now, dueAt });
+  burst(num(q.principal) * 2); toast(`Loan accepted. Repay ${fmt(iouMath({ ...q, status: 'active', dueAt }).total)} by ${dateText(dueAt)}.`, 'ok');
+});
+const iouReturn = (status, msg) => ({ id }) => iouOp(id, async (ref, q) => {
+  const lender = status === 'withdrawn';
+  if (q.status !== 'offered' || (lender ? q.lenderId : q.borrowerId) !== S.uid) return toast('That offer is no longer available.', 'warn');
+  await put('ledger', `lr_${id}`, { from: 'escrow', to: q.lenderId, amount: num(q.principal), kind: 'refund', note: 'Loan offer returned', ref: id, by: S.uid, ts: Date.now() });
+  await ref.update({ status }); toast(msg, 'ok');
+});
+acts.iouDecline = iouReturn('declined', 'Offer declined. The Kin went back to the lender.');
+acts.iouWithdraw = iouReturn('withdrawn', 'Offer withdrawn. Your Kin is back.');
+acts.iouForgive = ({ id }) => iouOp(id, async (ref, q) => {
+  if (q.status !== 'active' || q.lenderId !== S.uid) return;
+  await ref.update({ status: 'forgiven', settledAt: Date.now() }); toast('Forgiven. The rest of the debt is wiped.', 'ok');
+});
+acts.iouRepayModal = ({ id }) => {
+  if (!needWrite()) return;
+  const q = S.ious.find(x => x.id === id); if (!q || q.status !== 'active') return;
+  const m = iouMath(q), cap = Math.min(m.left, myBal());
+  openModal(`${mhead(`Repay ${esc(nameOf(q.lenderId))}`)}
+    <form class="form" data-form="repay" data-id="${esc(id)}" novalidate>
+      <div class="quote">You owe <b>${fmt(m.left)}</b>: ${fmt(m.P)} borrowed plus ${fmt(m.interest)} interest${m.repaid ? `, less ${fmt(m.repaid)} already repaid` : ''}.${m.late ? ` It is ${m.late} week${m.late === 1 ? '' : 's'} late, which has added interest.` : ''}</div>
+      <label class="f"><span>Amount <span class="hint">You have ${fmt(myBal())}</span></span><input type="number" name="amount" min="1" max="${m.left}" step="1" inputmode="numeric" value="${cap || ''}"></label>
+      <div class="quick"><button type="button" class="btn sm quiet" data-act="setAmt" data-v="${m.left}" data-f="amount">Pay all ${fmt(m.left)}</button></div>
+      <p class="err" role="alert"></p><button class="btn pri" type="submit">Repay</button>
+    </form>`);
+};
+forms.repay = async f => {
+  if (!needWrite()) return;
+  const id = f.dataset.id, q = S.ious.find(x => x.id === id); if (!q || q.status !== 'active') return ferr(f, 'That IOU is already closed.');
+  const m = iouMath(q), amt = num(f.elements.amount.value);
+  if (amt < 1) return ferr(f, 'Enter an amount of at least 1.');
+  if (amt > m.left) return ferr(f, `You only owe ${fmt(m.left)}.`);
+  if (amt > myBal()) return ferr(f, `You only have ${fmt(myBal())} Kin.`);
+  await busy(f, async () => {
+    await put('ledger', rid('rp'), { from: S.uid, to: q.lenderId, amount: amt, kind: 'repay', note: q.note || 'IOU repayment', ref: id, by: S.uid, ts: Date.now() });
+    if (amt >= m.left) await S.db.doc(`ious/${id}`).update({ status: 'settled', settledAt: Date.now() });
+    flyCoins({ n: Math.min(8, 3 + Math.round(amt / 20)), dir: 'out' }); closeModal();
+    toast(amt >= m.left ? `Paid off. You are square with ${nameOf(q.lenderId)}.` : `Repaid ${fmt(amt)}. ${fmt(m.left - amt)} still owed.`, 'ok');
+  });
+};
+
+/* ---------- auctions ---------- */
+const DURS = [[36e5, '1 hour'], [216e5, '6 hours'], [864e5, '1 day'], [2592e5, '3 days']];
+acts.auctionModal = () => {
+  if (!needWrite()) return;
+  openModal(`${mhead('Start an auction')}
+    <form class="form" data-form="auction" novalidate>
+      <p class="muted">Bids are held as they are placed. When the clock ends, the top bid is paid to you.</p>
+      <label class="f">What are you selling?<input type="text" name="title" maxlength="50" placeholder="A week of choosing the music" autocomplete="off" autofocus></label>
+      <label class="f"><span>Details <span class="hint">Optional</span></span><textarea name="details" maxlength="160" placeholder="Valid in the car and the kitchen."></textarea></label>
+      <label class="f">Starting bid<input type="number" name="start" min="1" max="9999" step="1" inputmode="numeric" placeholder="20"></label>
+      <fieldset class="pickers opts" style="grid-template-columns:repeat(2,1fr)"><legend class="lg">Runs for</legend>${DURS.map(([ms, l], i) => `<label class="pcard"><input type="radio" name="dur" value="${ms}"${i === 2 ? ' checked' : ''}><span class="n">${l}</span></label>`).join('')}</fieldset>
+      <p class="err" role="alert"></p><button class="btn pri" type="submit">Start auction</button>
+    </form>`);
+};
+forms.auction = async f => {
+  if (!needWrite()) return;
+  const title = f.elements.title.value.trim().slice(0, 50), details = f.elements.details.value.trim().slice(0, 160), start = num(f.elements.start.value), dur = num(f.querySelector('input[name=dur]:checked').value);
+  if (title.length < 2) return ferr(f, 'Say what you are selling.');
+  if (start < 1 || start > 9999) return ferr(f, 'Set a starting bid between 1 and 9,999.');
+  await busy(f, async () => {
+    const now = Date.now();
+    await put('auctions', rid('a'), { sellerId: S.uid, title, details, start, endsAt: now + dur, status: 'open', bids: 0, topBid: 0, topBidder: null, createdAt: now });
+    closeModal(); toast('Auction is live.', 'ok');
+  });
+};
+async function placeBid(id, amt) {
+  const ref = S.db.doc(`auctions/${id}`);
+  return lease(ref, async () => {
+    const a = (await ref.get()).data(), now = Date.now();
+    if (!a || a.status !== 'open' || num(a.endsAt) <= now) return 'That auction has ended.';
+    if (a.sellerId === S.uid) return 'You cannot bid on your own auction.';
+    if (a.topBidder === S.uid) return 'You are already the top bidder.';
+    const min = minBid(a); if (amt < min) return `The minimum bid is ${fmt(min)}.`;
+    if (amt > myBal()) return `You need ${fmt(amt)} Kin to bid that.`;
+    const seq = num(a.bids) + 1;
+    await put('ledger', `bh_${id}_${seq}`, { from: S.uid, to: 'escrow', amount: amt, kind: 'bidhold', note: a.title, ref: id, by: S.uid, ts: now });
+    try {
+      if (a.topBidder) await put('ledger', `br_${id}_${seq}`, { from: 'escrow', to: a.topBidder, amount: num(a.topBid), kind: 'bidrel', note: a.title, ref: id, by: S.uid, ts: now });
+      const patch = { bids: seq, topBid: amt, topBidder: S.uid };
+      if (num(a.endsAt) - now < 12e4) patch.endsAt = now + 12e4;
+      await ref.update(patch);
+    } catch (e) {
+      await S.db.doc(`ledger/bh_${id}_${seq}`).delete().catch(() => {}); await S.db.doc(`ledger/br_${id}_${seq}`).delete().catch(() => {}); throw e;
+    }
+    return null;
+  });
+}
+async function bidFlow(id, amt) {
+  if (!needWrite()) return false;
+  const r = await guard(() => placeBid(id, amt));
+  if (r === false) return false;
+  if (typeof r === 'string') { toast(r, 'warn'); return false; }
+  flyCoins({ n: 4, dir: 'out' }); toast(`You lead with ${fmt(amt)}.`, 'ok'); return true;
+}
+acts.quickBid = async ({ id }, el) => { const a = S.auctions.find(x => x.id === id); if (!a) return; el.disabled = true; await bidFlow(id, minBid(a)); el.disabled = false; };
+acts.bidModal = ({ id }) => {
+  if (!needWrite()) return;
+  const a = S.auctions.find(x => x.id === id); if (!a) return; const min = minBid(a);
+  openModal(`${mhead(`Bid on ${esc(a.title)}`)}
+    <form class="form" data-form="bid" data-id="${esc(id)}" novalidate>
+      <p class="muted">${num(a.bids) ? `Top bid is ${fmt(a.topBid)}. ` : ''}Minimum ${fmt(min)}. You have ${fmt(myBal())}. Your bid is held until the auction ends, or until someone beats it.</p>
+      <label class="f">Your bid<input type="number" name="amount" min="${min}" step="1" inputmode="numeric" value="${min}" autofocus></label>
+      ${amountQuick([min, min + 5, min + 10, min + 25])}
+      <p class="err" role="alert"></p><button class="btn pri" type="submit">Place bid</button>
+    </form>`);
+};
+forms.bid = async f => {
+  const id = f.dataset.id, amt = num(f.elements.amount.value);
+  if (amt < 1) return ferr(f, 'Enter a bid.');
+  await busy(f, async () => { const r = await guard(() => placeBid(id, amt)); if (r === false) return; if (typeof r === 'string') return ferr(f, r); flyCoins({ n: 4, dir: 'out' }); closeModal(); toast(`You lead with ${fmt(amt)}.`, 'ok'); });
+};
+acts.cancelAuction = ({ id }) => {
+  if (!needWrite()) return;
+  guard(async () => { const ref = S.db.doc(`auctions/${id}`); await lease(ref, async () => { const a = (await ref.get()).data(); if (a && a.status === 'open' && a.sellerId === S.uid && !num(a.bids)) { await ref.update({ status: 'cancelled', settledAt: Date.now() }); toast('Auction cancelled.', 'ok'); } else toast('Bids are already in, so it has to run.', 'warn'); }); });
+};
+let settling = false;
+async function settleDue() {
+  if (settling || !S.canWrite || !S.uid || !COLS.every(c => S.loaded[c])) return;
+  const now = Date.now();
+  const due = S.auctions.filter(a => a.status === 'open' && num(a.endsAt) <= now && (a.sellerId === S.uid || a.topBidder === S.uid || S.isOwner));
+  if (!due.length) return;
+  settling = true;
+  try {
+    for (const a of due) {
+      const ref = S.db.doc(`auctions/${a.id}`), r = await ref.acquire({ holder: S.uid, ttlMs: 8000 });
+      if (!r || !r.acquired) continue;
+      const cur = (await ref.get()).data(); if (!cur || cur.status !== 'open' || num(cur.endsAt) > Date.now()) continue;
+      const t = Date.now();
+      if (cur.topBidder && num(cur.bids) > 0) {
+        await put('ledger', `ap_${a.id}`, { from: 'escrow', to: cur.sellerId, amount: num(cur.topBid), kind: 'auctionpay', note: cur.title, ref: a.id, by: S.uid, ts: t });
+        await put('orders', `o_${a.id}`, { source: 'auction', listingId: a.id, buyerId: cur.topBidder, sellerId: cur.sellerId, title: cur.title, price: num(cur.topBid), status: 'ready', createdAt: t });
+        await ref.update({ status: 'sold', winnerId: cur.topBidder, settledAt: t });
+      } else await ref.update({ status: 'unsold', settledAt: t });
+    }
+  } catch (e) { /* try again on the next tick */ } finally { settling = false; }
+}
+
+/* ---------- events ---------- */
+document.addEventListener('click', e => {
+  if (e.target === $('#modal') && modalDismiss) return closeModal();
+  const el = e.target.closest('[data-act]'); if (!el || el.disabled) return;
+  const fn = acts[el.dataset.act]; if (!fn) return;
+  if (el.dataset.confirm && el.dataset.armed !== '1') {
+    el.dataset.armed = '1'; el._t = el.textContent; el.textContent = 'Tap again to confirm';
+    setTimeout(() => { if (el.isConnected) { el.dataset.armed = ''; el.textContent = el._t; } }, 3000); return;
+  }
+  Promise.resolve(fn({ ...el.dataset }, el, e)).catch(err => console.error(err));
+});
+document.addEventListener('submit', e => { const f = e.target.closest('form[data-form]'); if (!f) return; e.preventDefault(); const fn = forms[f.dataset.form]; if (fn) fn(f, e.submitter); });
+document.addEventListener('keydown', e => {
+  const m = $('#modal'); if (m.hidden) return;
+  if (e.key === 'Escape' && modalDismiss) return closeModal();
+  if (e.key !== 'Tab') return;
+  const f = $$('button:not([disabled]),input:not([type=hidden]),textarea,select,a[href]', m).filter(x => x.offsetParent !== null || x.type === 'radio');
+  if (!f.length) return;
+  const first = f[0], last = f[f.length - 1];
+  if (!m.contains(document.activeElement)) { e.preventDefault(); first.focus(); }
+  else if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+  else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+});
+let rz = 0; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { placeNav(); S.segPos = {}; placeSegs(); }, 120); });
+let holdEl = null;
+document.addEventListener('pointerdown', e => {
+  S.pt = { x: e.clientX, y: e.clientY, t: Date.now() };
+  const b = e.target.closest('.btn');
+  if (b && !b.disabled && !RM) {
+    const r = b.getBoundingClientRect(), d = Math.max(r.width, r.height) * 2.2, sp = document.createElement('span');
+    sp.className = 'rip'; sp.style.cssText = `width:${d}px;height:${d}px;left:${e.clientX - r.left - d / 2}px;top:${e.clientY - r.top - d / 2}px`;
+    b.appendChild(sp); setTimeout(() => sp.remove(), 800);
+  }
+  const h = e.target.closest('[data-hold]');
+  if (h && !h.disabled && e.button === 0) { holdEl = h; try { h.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ } flipStart(); }
+}, true);
+const holdEnd = () => { if (holdEl) { holdEl = null; flipRelease(); } };
+document.addEventListener('pointerup', holdEnd, true);
+document.addEventListener('pointercancel', holdEnd, true);
+document.addEventListener('contextmenu', e => { if (e.target.closest('[data-hold]')) e.preventDefault(); });
+document.addEventListener('keydown', e => { const h = e.target.closest && e.target.closest('[data-hold]'); if (h && (e.key === ' ' || e.key === 'Enter') && !e.repeat && !h.disabled) { e.preventDefault(); flipStart(); } });
+document.addEventListener('keyup', e => { const h = e.target.closest && e.target.closest('[data-hold]'); if (h && (e.key === ' ' || e.key === 'Enter')) { e.preventDefault(); flipRelease(); } });
+document.addEventListener('input', e => { const f = e.target.closest && e.target.closest('form[data-form=iou]'); if (f) { const q = $('#quote', f); if (q) q.innerHTML = quoteText(f); } });
+document.addEventListener('change', e => { const f = e.target.closest && e.target.closest('form[data-form=iou]'); if (f) { const q = $('#quote', f); if (q) q.innerHTML = quoteText(f); } });
+let tk = 0;
+setInterval(() => {
+  const now = Date.now(); let crossed = false;
+  $$('[data-end]').forEach(el => {
+    const ms = num(el.dataset.end) - now; el.textContent = clockText(ms);
+    const lot = el.closest('.lot'); if (lot) lot.classList.toggle('hot', ms < 60000 && ms > 0);
+    if (ms <= 0) crossed = true;
+  });
+  if (crossed) schedule();
+  if (++tk % 4 === 0) settleDue();
+}, 1000);
+
+/* ---------- live data + notifications ---------- */
+const seen = {};
+function notify(name, rows) {
+  const prev = seen[name], me = S.uid;
+  if (name === 'ledger') {
+    if (prev && me) for (const e of rows) {
+      if (prev.has(e.id) || e.by === me || Date.now() - num(e.ts) > 120000 || !validEntry(e)) continue;
+      const k = e.kind, note = e.note ? `: ${e.note}` : '';
+      if (e.to === me) {
+        if (k === 'send') toast(`${nameOf(e.from)} sent you ${fmt(e.amount)} Kin${note}`, 'ok');
+        else if (k === 'payout') toast(`You got paid ${fmt(e.amount)} for a job`, 'ok');
+        else if (k === 'grant') toast(`The Bank gave you ${fmt(e.amount)} Kin${note}`, 'ok');
+        else if (k === 'repay') toast(`${nameOf(e.from)} repaid you ${fmt(e.amount)}`, 'ok');
+        else if (k === 'auctionpay') toast(`Your auction sold for ${fmt(e.amount)}${note}`, 'ok');
+        else if (k === 'bidrel') toast(`You were outbid${note}. Your ${fmt(e.amount)} is back.`, 'warn');
+        else if (k === 'jackpot') { toast(`You won the jackpot: ${fmt(e.amount)} Kin!`, 'ok'); burst(150); }
+        else if (k === 'duel') { toast(`You won a duel against ${nameOf(e.from)}: +${fmt(e.amount)}`, 'ok'); burst(80); }
+      } else if (e.from === me) {
+        if (k === 'duel') toast(`You lost a duel to ${nameOf(e.to)}: −${fmt(e.amount)}`, 'bad');
+        else if (k === 'fine') toast(`The Bank fined you ${fmt(e.amount)} Kin${note}`, 'bad');
+      }
+    }
+    seen[name] = new Set(rows.map(r => r.id));
+  } else if (name === 'chores') {
+    if (prev) for (const c of rows) {
+      const old = prev.get(c.id); if (old === undefined || old === c.status) continue;
+      if (c.posterId === me && c.status === 'claimed' && old === 'open') toast(`${nameOf(c.workerId)} took your job: ${c.title}`, 'ok');
+      if (c.posterId === me && c.status === 'submitted') toast(`${nameOf(c.workerId)} finished: ${c.title}. Approve it in Jobs.`, 'ok');
+      if (c.workerId === me && c.status === 'claimed' && old === 'submitted') toast(`${nameOf(c.posterId)} says ${c.title} is not done yet.`, 'warn');
+    }
+    seen[name] = new Map(rows.map(r => [r.id, r.status]));
+  } else if (name === 'ious') {
+    if (prev) for (const q of rows) {
+      const old = prev.get(q.id);
+      if (old === undefined && q.status === 'offered' && q.borrowerId === me) toast(`${nameOf(q.lenderId)} offered you a loan of ${fmt(q.principal)}. Open Wallet to accept.`, 'ok');
+      if (old === 'offered' && q.status === 'active' && q.lenderId === me) toast(`${nameOf(q.borrowerId)} accepted your loan of ${fmt(q.principal)}.`, 'ok');
+      if (old === 'offered' && q.status === 'declined' && q.lenderId === me) toast(`${nameOf(q.borrowerId)} declined your loan offer.`, 'warn');
+      if (old === 'active' && q.status === 'forgiven' && q.borrowerId === me) toast(`${nameOf(q.lenderId)} forgave your debt.`, 'ok');
+    }
+    seen[name] = new Map(rows.map(r => [r.id, r.status]));
+  } else if (name === 'auctions') {
+    if (prev) for (const a of rows) {
+      const old = prev.get(a.id); if (old === undefined) continue;
+      if (old === 'open' && a.status === 'sold' && a.winnerId === me) toast(`You won the auction: ${a.title}. Find it under My stuff.`, 'ok');
+    }
+    seen[name] = new Map(rows.map(r => [r.id, r.status]));
+  } else if (name === 'rounds') {
+    if (prev) for (const r of rows) if (!prev.has(r.id) && r.winnerId !== me) toast(`${nameOf(r.winnerId)} won the jackpot: ${fmt(r.pot)} Kin`, 'ok');
+    seen[name] = new Set(rows.map(r => r.id));
+  }
+}
+function onData(name, rows) {
+  if (name === 'players') { S.players = {}; rows.forEach(r => { S.players[r.id] = r; }); }
+  else if (name === 'config') { S.config = rows.find(r => r.id === 'main') || null; S.isOwner = S.config ? S.config.ownerId === S.uid : true; }
+  else S[name] = rows;
+  notify(name, rows);
+}
+function subscribe() {
+  COLS.forEach(name => {
+    S.db.collection(name).onSnapshot(snap => {
+      S.loaded[name] = true; S.slow = false;
+      onData(name, snap.docs.map(d => ({ ...d.data(), id: d.id })));
+      schedule();
+    }, err => { S.err = err; schedule(); });
+  });
+  setTimeout(() => { if (!COLS.every(c => S.loaded[c])) { S.slow = true; schedule(); } }, 10000);
+}
+function route() { const h = location.hash.slice(1); S.tab = TABS.some(t => t[0] === h) ? h : 'home'; schedule(); }
+
+/* ---------- demo data (only used when the shared database is not available) ---------- */
+function seedDemo(db) {
+  const now = Date.now(), H = 36e5, D = 24 * H, set = (p, d) => db.doc(p).set(d);
+  const L = (id, from, to, amount, kind, note, by, ts, ref) => set(`ledger/${id}`, { from, to, amount, kind, note, by, ts, ...(ref ? { ref } : {}) });
+  [['u_you', 'You (demo)', '#2e8b7a'], ['u_zara', 'Zara', '#c4573c'], ['u_hamza', 'Hamza', '#3f68b0'], ['u_ayesha', 'Ayesha', '#7f8f2c']].forEach(([id, name, color]) => {
+    set(`players/${id}`, { name, color, joinedAt: now - 9 * D }); L(`welcome_${id}`, 'mint', id, 100, 'welcome', '', id, now - 9 * D);
+  });
+  set('config/main', { ownerId: 'u_you' });
+  [1, 2].forEach(n => { const d = new Date(now - n * 7 * D); L(`allow_u_you_${weekKey(d)}`, 'mint', 'u_you', 50, 'allowance', '', 'u_you', now - n * 7 * D); });
+  L('send_1', 'u_zara', 'u_you', 25, 'send', 'Thanks for the lift', 'u_zara', now - 2 * D);
+  L('send_2', 'u_you', 'u_hamza', 10, 'send', 'Snacks', 'u_you', now - 1 * D);
+  const job = (id, poster, worker, title, details, reward, status, age) => {
+    set(`chores/${id}`, { title, details, reward, posterId: poster, workerId: worker, status, createdAt: now - age, updatedAt: now - age });
+    L(`esc_${id}`, poster, 'escrow', reward, 'escrow', title, poster, now - age, id);
+    if (status === 'paid') L(`pay_${id}`, 'escrow', worker, reward, 'payout', title, poster, now - age + H, id);
+  };
+  job('c1', 'u_zara', null, 'Wash the dishes', 'After dinner, including the pots.', 30, 'open', 3 * H);
+  job('c2', 'u_you', 'u_hamza', 'Charge my controller', 'It is on the shelf by the TV.', 15, 'claimed', 5 * H);
+  job('c3', 'u_ayesha', 'u_you', 'Tidy the living room', 'Cushions, remotes, floor.', 40, 'submitted', 8 * H);
+  job('c4', 'u_you', 'u_zara', 'Fold the laundry', 'Just my pile.', 25, 'submitted', 6 * H);
+  job('c5', 'u_hamza', 'u_you', 'Help with homework', 'Maths, 30 minutes.', 20, 'paid', 3 * D);
+  STARTER.forEach(([title, details, price], i) => set(`perks/p${i + 1}`, { title, details, price, createdAt: now + i }));
+  set('listings/l1', { sellerId: 'u_zara', title: 'Haircut', details: 'Clippers, any style you can describe.', price: 50, stock: 2, active: true, createdAt: now - 2 * H });
+  set('listings/l2', { sellerId: 'u_hamza', title: 'Borrow my headset for a day', details: 'Returned charged.', price: 25, stock: null, active: true, createdAt: now - 4 * H });
+  L('buy_o1', 'u_you', 'bank', 30, 'buy', 'Choose the game', 'u_you', now - 20 * H, 'o1');
+  set('orders/o1', { source: 'perk', listingId: 'p2', buyerId: 'u_you', sellerId: 'bank', title: 'Choose the game', price: 30, status: 'ready', createdAt: now - 20 * H });
+  set('duels/d1', { challengerId: 'u_hamza', side: 'tails', stake: 25, status: 'open', createdAt: now - 1 * H });
+  L('tix_1', 'u_zara', 'pot', 30, 'ticket', '3 tickets', 'u_zara', now - 3 * H, 'r1');
+  L('tix_2', 'u_hamza', 'pot', 20, 'ticket', '2 tickets', 'u_hamza', now - 2 * H, 'r1');
+  [['f1', 1, 10, 'heads', 'tails'], ['f2', 0, 25, 'tails', 'tails'], ['f3', 0, 10, 'heads', 'heads'], ['f4', 1, 50, 'heads', 'tails']].forEach(([id, lose, amt, c, r], i) => {
+    L(id, lose ? 'u_you' : 'house', lose ? 'house' : 'u_you', amt, 'flip', `Called ${c}, landed ${r}`, 'u_you', now - (30 - i) * 6e5);
+  });
+  /* IOUs: one you owe, one offered to you, one you lent that is overdue */
+  set('ious/q1', { lenderId: 'u_hamza', borrowerId: 'u_you', principal: 30, rate: 10, weeks: 2, note: 'Game pass', status: 'active', createdAt: now - 4 * D, acceptedAt: now - 4 * D, dueAt: now + 10 * D });
+  L('lf_q1', 'u_hamza', 'escrow', 30, 'loanfund', 'Game pass', 'u_hamza', now - 4 * D, 'q1'); L('ln_q1', 'escrow', 'u_you', 30, 'loan', 'Loan from Hamza', 'u_you', now - 4 * D + H, 'q1');
+  set('ious/q2', { lenderId: 'u_zara', borrowerId: 'u_you', principal: 20, rate: 5, weeks: 1, note: '', status: 'offered', createdAt: now - 2 * H });
+  L('lf_q2', 'u_zara', 'escrow', 20, 'loanfund', 'Offer to You (demo)', 'u_zara', now - 2 * H, 'q2');
+  set('ious/q3', { lenderId: 'u_you', borrowerId: 'u_ayesha', principal: 40, rate: 10, weeks: 1, note: 'Lunch money', status: 'active', createdAt: now - 10 * D, acceptedAt: now - 10 * D, dueAt: now - 3 * D });
+  L('lf_q3', 'u_you', 'escrow', 40, 'loanfund', 'Lunch money', 'u_you', now - 10 * D, 'q3'); L('ln_q3', 'escrow', 'u_ayesha', 40, 'loan', 'Loan from You (demo)', 'u_ayesha', now - 10 * D + H, 'q3');
+  /* auctions: one live and contested, one live and empty, one finished */
+  set('auctions/a1', { sellerId: 'u_zara', title: 'A week of choosing the music', details: 'Car and kitchen. No skips from anyone else.', start: 20, endsAt: now + 2 * H, status: 'open', bids: 2, topBid: 28, topBidder: 'u_hamza', createdAt: now - 5 * H });
+  L('bh_a1_1', 'u_ayesha', 'escrow', 22, 'bidhold', 'A week of choosing the music', 'u_ayesha', now - 4 * H, 'a1');
+  L('br_a1_2', 'escrow', 'u_ayesha', 22, 'bidrel', 'A week of choosing the music', 'u_hamza', now - 3 * H, 'a1'); L('bh_a1_2', 'u_hamza', 'escrow', 28, 'bidhold', 'A week of choosing the music', 'u_hamza', now - 3 * H, 'a1');
+  set('auctions/a2', { sellerId: 'u_you', title: 'Spare gaming headset', details: 'Works fine, one ear pad is worn.', start: 35, endsAt: now + 26 * H, status: 'open', bids: 0, topBid: 0, topBidder: null, createdAt: now - 1 * H });
+  set('auctions/a3', { sellerId: 'u_hamza', title: 'Pick the Friday film', details: '', start: 15, endsAt: now - 2 * D, status: 'sold', bids: 1, topBid: 18, topBidder: 'u_you', winnerId: 'u_you', createdAt: now - 3 * D, settledAt: now - 2 * D });
+  L('bh_a3_1', 'u_you', 'escrow', 18, 'bidhold', 'Pick the Friday film', 'u_you', now - 2.5 * D, 'a3'); L('ap_a3', 'escrow', 'u_hamza', 18, 'auctionpay', 'Pick the Friday film', 'u_you', now - 2 * D, 'a3');
+  set('orders/o_a3', { source: 'auction', listingId: 'a3', buyerId: 'u_you', sellerId: 'u_hamza', title: 'Pick the Friday film', price: 18, status: 'ready', createdAt: now - 2 * D });
+}
+
+/* ---------- boot ---------- */
+function fatal(e) {
+  document.documentElement.classList.add('authing');
+  $('#view').innerHTML = `<section class="card auth"><h2>Cannot reach the vault</h2><p class="muted">Check your connection and reload the page. If it keeps happening, the Firebase project may not be set up yet.</p><button class="btn" onclick="location.reload()">Reload</button></section>`;
+  console.error(e);
+}
+(async function boot() {
+  addEventListener('hashchange', () => { route(); window.scrollTo(0, 0); });
+  route();
+  if (fbOn()) {
+    try { const c = await fbConnect(); S.db = c.db; S.uid = c.uid; S.email = c.email; S.canWrite = true; S.signOut = c.signOut; }
+    catch (e) { return fatal(e); }
+  } else { S.demo = true; S.db = memoryDb(); seedDemo(S.db); S.uid = 'u_you'; S.isOwner = true; S.canWrite = true; window.__kin = { S }; }
+  subscribe();
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { placeNav(); S.segPos = {}; placeSegs(); });
+})();
+})();
+
+</script></body></html>
