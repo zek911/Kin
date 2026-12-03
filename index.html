@@ -1,4 +1,4 @@
-<!doctype html><html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0b6b55"><style>[hidden]:not([hidden=until-found i]){display:none!important}img{max-width:100%}</style><title>Kin</title>
+<!doctype html><html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0b6b55"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="mobile-web-app-capable" content="yes"><style>[hidden]:not([hidden=until-found i]){display:none!important}img{max-width:100%}</style><title>Kin</title>
 
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,500;8..60,600;8..60,700&display=swap">
 <style>
@@ -2018,6 +2018,7 @@ function fatal(e) {
 (async function boot() {
   addEventListener('hashchange', () => { route(); window.scrollTo(0, 0); });
   route();
+  try { if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {}); } catch (e) { /* optional */ }
   if (fbOn()) {
     try { const c = await fbConnect(); S.db = c.db; S.uid = c.uid; S.email = c.email; S.canWrite = true; S.signOut = c.signOut; }
     catch (e) { return fatal(e); }
