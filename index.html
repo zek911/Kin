@@ -926,7 +926,7 @@ function jobCard(c) {
   const st = { open: ['open', 'Open'], claimed: ['taken', 'In progress'], submitted: ['review', 'Needs approval'], paid: ['paid', 'Paid'], cancelled: ['off', 'Cancelled'] }[c.status] || ['off', esc(c.status)];
   const id = esc(c.id), need = c.status === 'submitted' && manage;
   let a = '';
-  if (c.status === 'open') a = mineP || S.isOwner ? `<button class="btn sm danger" data-act="cancelJob" data-id="${id}" data-confirm="1">Cancel job</button>` : `<button class="btn sm pri" data-act="takeJob" data-id="${id}">Take this job</button>`;
+  if (c.status === 'open') a = mineP ? `<button class="btn sm danger" data-act="cancelJob" data-id="${id}" data-confirm="1">Cancel job</button>` : `<button class="btn sm pri" data-act="takeJob" data-id="${id}">Take this job</button>${S.isOwner ? `<button class="btn sm danger" data-act="cancelJob" data-id="${id}" data-confirm="1">Cancel job</button>` : ''}`;
   if (c.status === 'claimed') a = (mineW ? `<button class="btn sm" data-act="doneJob" data-id="${id}">${icon('check')} Mark done</button><button class="btn sm quiet" data-act="dropJob" data-id="${id}">Drop it</button>` : '') + (S.isOwner ? `<button class="btn sm danger" data-act="cancelJob" data-id="${id}" data-confirm="1">Cancel job</button>` : '');
   if (c.status === 'submitted') a = manage ? `<button class="btn sm pri" data-act="approveJob" data-id="${id}">Approve and pay</button><button class="btn sm quiet" data-act="redoJob" data-id="${id}">Not done yet</button>` : mineW ? `<span class="muted">Waiting for ${esc(nameOf(c.posterId))} to approve</span>` : '';
   return `<article class="tk${mineP ? ' mine' : ''}${need ? ' need' : ''}">
