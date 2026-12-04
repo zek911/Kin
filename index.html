@@ -1103,15 +1103,22 @@ function duelsHTML() {
     ${done.length ? `<p class="muted" style="margin-top:12px;font-size:14px">${done.map(d => `${esc(nameOf(d.winnerId))} beat ${esc(nameOf(d.winnerId === d.challengerId ? d.acceptorId : d.challengerId))} for ${fmt(d.stake)}`).join('<br>')}</p>` : ''}`;
 }
 const roundId = () => 'r' + (Math.max(0, ...S.rounds.map(r => num(String(r.id).slice(1)))) + 1);
-function ticketsOf(rid_) {
-  const by = {}; let total = 0;
-  for (const e of S.led) if (e.kind === 'ticket' && e.ref === rid_) { const q = Math.round(e.amount / CFG.ticket); by[e.by] = (by[e.by] || 0) + q; total += q; }
-  return { by, total };
+/* A ticket belongs to the open round until a jackpot entry lists it (tix). Older draws without a list claim by round label. */
+function ticketsOf() {
+  const claimed = new Set(), drawnRefs = new Set();
+  for (const e of S.led) if (e.kind === 'jackpot') { if (Array.isArray(e.tix)) e.tix.forEach(t => claimed.add(t)); else if (e.ref) drawnRefs.add(e.ref); }
+  const by = {}, ids = []; let total = 0;
+  for (const e of S.led) {
+    if (e.kind !== 'ticket' || claimed.has(e.id) || drawnRefs.has(e.ref)) continue;
+    const q = Math.round(e.amount / CFG.ticket); by[e.by] = (by[e.by] || 0) + q; total += q; ids.push(e.id);
+  }
+  return { by, total, ids };
 }
+const roundNo = () => S.led.filter(e => e.kind === 'jackpot').length + 1;
 function jackpotHTML() {
-  const rId = roundId(), { by, total } = ticketsOf(rId), me = S.uid, last = S.rounds.slice().sort((a, b) => num(b.drawnAt) - num(a.drawnAt))[0];
+  const { by, total } = ticketsOf(), me = S.uid, last = S.rounds.slice().sort((a, b) => num(b.drawnAt) - num(a.drawnAt))[0];
   const holders = Object.keys(by).sort((a, b) => by[b] - by[a]);
-  return `<div class="hd"><h2>Jackpot</h2><span class="muted">Round ${esc(rId.slice(1))}</span></div>
+  return `<div class="hd"><h2>Jackpot</h2><span class="muted">Round ${roundNo()}</span></div>
     <div class="pot"><p class="muted">Pot</p><p class="v">${fmt(total * CFG.ticket)}${coinIco}</p><p class="muted">${total} ticket${total === 1 ? '' : 's'} sold, ${CFG.ticket} each</p></div>
     ${holders.length ? `<p class="muted" style="margin-bottom:12px;font-size:14.5px">${holders.map(id => `${esc(nameOf(id))} ${by[id]}`).join(' · ')}</p>` : ''}
     <div class="stepper"><button data-act="tix" data-v="-1" aria-label="Fewer tickets">${icon('minus')}</button><output aria-live="polite">${S.tickets}</output><button data-act="tix" data-v="1" aria-label="More tickets">${icon('plus')}</button></div>
@@ -2000,7 +2007,7 @@ acts.buyTickets = async () => {
 };
 acts.draw = async () => {
   if (!S.isOwner || !needWrite()) return;
-  const rId = roundId(), { by, total } = ticketsOf(rId), ids = Object.keys(by);
+  const rId = roundId(), { by, total, ids: tix } = ticketsOf(), ids = Object.keys(by);
   if (ids.length < 2) return toast('Needs tickets from at least 2 players.', 'warn');
   let pick = rnd(total), winner = ids[0];
   for (const id of ids) { if (pick < by[id]) { winner = id; break; } pick -= by[id]; }
@@ -2008,8 +2015,8 @@ acts.draw = async () => {
   openModal(`${mhead('Jackpot draw', false)}<div class="coin-modal"><p class="muted">${fmt(pot)} Kin in the pot</p><p class="roll" id="rollOut">&nbsp;</p></div>`, false);
   const names = ids.map(nameOf), out = $('#rollOut');
   const save = (async () => {
-    await put('ledger', `jp_${rId}`, { from: 'pot', to: winner, amount: pot, kind: 'jackpot', note: `Round ${rId.slice(1)}`, ref: rId, by: S.uid, ts: Date.now() });
-    await put('rounds', rId, { winnerId: winner, pot, tickets: total, drawnAt: Date.now() });
+    await put('ledger', rid('jp'), { from: 'pot', to: winner, amount: pot, kind: 'jackpot', note: `Round ${roundNo()}`, ref: rId, tix, by: S.uid, ts: Date.now() });
+    await put('rounds', rId, { winnerId: winner, pot, tickets: total, drawnAt: Date.now() }).catch(() => {});
   })();
   let delay = 50;
   for (let i = 0; i < 16; i++) { out.textContent = names[i % names.length]; await wait(RM ? 30 : delay); delay *= 1.13; }
