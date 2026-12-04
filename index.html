@@ -368,6 +368,34 @@ input::placeholder,textarea::placeholder{color:var(--muted);opacity:.7}
 .auth .btn{width:100%}
 .auth small{color:var(--muted);font-size:13.5px}
 </style>
+<style>
+.jar{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:10px 0}
+.jar+.jar{border-top:1px solid var(--line)}
+.jar .tx{min-width:0}
+.jar small{display:block;color:var(--muted);font-size:13.5px}
+.rk .nm{white-space:normal}
+</style>
+<style>
+.gamecol{display:grid;gap:0;min-width:0;align-content:start}
+.dice-num{font:700 76px/1 var(--f-num);font-variant-numeric:tabular-nums lining-nums;text-align:center;margin:6px 0 14px;transition:color .3s var(--ease)}
+.dice-num.win{color:var(--brand)}.dice-num.lose{color:var(--clay)}
+.dwrap{padding:6px 0 4px}
+.dtrack{position:relative;height:16px;border-radius:8px;background:var(--sunk);box-shadow:inset 0 0 0 1px var(--line)}
+.dzone{position:absolute;top:0;bottom:0;border-radius:8px;background:color-mix(in srgb,var(--brand) 38%,transparent);transition:width .25s var(--ease)}
+.dmark{position:absolute;top:-5px;bottom:-5px;width:5px;margin-left:-2px;border-radius:3px;background:var(--text);transition:left .08s linear}
+.dscale{display:flex;justify-content:space-between;color:var(--muted);font-size:12.5px;margin-top:6px}
+.dinfo{margin:10px 0 14px;text-align:center;color:var(--muted);font-size:14.5px;min-height:2.6em}
+input[type=range]{width:100%;accent-color:var(--brand);min-height:36px}
+.sc{border-radius:14px;background:var(--note);color:var(--note-ink);padding:16px 16px 14px;position:relative;isolation:isolate;overflow:hidden}
+.sc::before{content:"";position:absolute;inset:6px;border:1px solid var(--note-line);border-radius:10px;pointer-events:none}
+.sc-head{display:flex;justify-content:space-between;align-items:center;font:700 17px/1 var(--f-num);margin-bottom:12px;position:relative}
+.sc-win{position:relative;height:150px;border-radius:10px;background:var(--surface);display:grid;place-items:center;overflow:hidden;box-shadow:inset 0 0 0 1px var(--note-line)}
+.sc-prize{font:700 48px/1 var(--f-num);display:flex;align-items:center;justify-content:center}
+.sc-prize .big{font-size:56px;gap:.18em}.sc-prize .big .ico{font-size:.55em}
+.sc-none{font:700 24px/1.1 var(--f-num);text-align:center;color:var(--muted)}
+#scCanvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
+.sc-sub{margin:12px 0 0;text-align:center;min-height:3.2em;font-size:15px;position:relative}
+</style>
 </head><body><svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
   <defs>
     <radialGradient id="gcoin" cx=".32" cy=".24" r=".95"><stop offset="0" style="stop-color:var(--coin-a)"/><stop offset=".58" style="stop-color:var(--coin-b)"/><stop offset="1" style="stop-color:var(--coin-c)"/></radialGradient>
@@ -410,7 +438,7 @@ input::placeholder,textarea::placeholder{color:var(--muted);opacity:.7}
 <script>(() => {
 'use strict';
 /* ---------- config ---------- */
-const CFG = { welcome: 100, ticket: 10, maxBet: 200, allowance: 50, allowanceMax: 500, dailyMax: 50, iouMaxRate: 25, iouMaxWeeks: 8 };
+const CFG = { welcome: 100, ticket: 10, maxBet: 200, allowance: 50, allowanceMax: 500, dailyMax: 50, iouMaxRate: 25, iouMaxWeeks: 8, jarCap: 300, seasonPrize: 50, diceMax: 100 };
 const BETS = [5, 10, 25, 50, 100];
 const SYS = { mint: 'The Bank', bank: 'The Bank', house: 'The House', escrow: 'Held in escrow', pot: 'Jackpot' };
 const SWATCH = ['#2e8b7a', '#c4573c', '#3f68b0', '#7f8f2c', '#5f6f80', '#a8703c'];
@@ -514,12 +542,12 @@ function memoryDb() {
 /* ---------- state ---------- */
 const S = {
   db: null, uid: null, canWrite: false, isOwner: false, demo: false,
-  tab: 'home', players: {}, ledger: [], chores: [], perks: [], listings: [], orders: [], duels: [], rounds: [], ious: [], auctions: [], config: null,
+  tab: 'home', players: {}, ledger: [], chores: [], perks: [], listings: [], orders: [], duels: [], rounds: [], ious: [], auctions: [], jars: [], recurring: [], rk: 'rich', config: null,
   loaded: {}, led: [], bal: {}, stats: {}, locked: {}, repaid: {}, shown: {}, freeze: null,
   feed: 'mine', jf: 'open', shop: 'perks', flip: { side: 'heads', bet: 10 }, flipping: false, tickets: 1,
   slow: false, err: null, introDone: false, mounted: null, last: {}, onboarding: false, cfgWriting: false, segPos: {}, pt: null, coinHold: 0
 };
-const COLS = ['players', 'ledger', 'chores', 'perks', 'listings', 'orders', 'duels', 'rounds', 'config', 'ious', 'auctions'];
+const COLS = ['players', 'ledger', 'chores', 'perks', 'listings', 'orders', 'duels', 'rounds', 'config', 'ious', 'auctions', 'recurring', 'jars'];
 const nameOf = id => SYS[id] || (S.players[id] && S.players[id].name) || 'Someone';
 const myBal = () => S.bal[S.uid] || 0;
 const dispBal = () => (S.freeze ? S.freeze.bal : myBal());
@@ -536,13 +564,19 @@ function validEntry(e) {
     if (e.kind === 'daily') return e.to === e.by && id.startsWith(`daily_${e.to}_`) && /_\d{8}$/.test(id) && a <= CFG.dailyMax;
     if (e.kind === 'allowance') return e.to === e.by && id.startsWith(`allow_${e.to}_`) && /_\d{4}W\d{2}$/.test(id) && a <= CFG.allowanceMax;
     if (e.kind === 'grant') return !boss || e.by === boss;
+    if (e.kind === 'season') return (!boss || e.by === boss) && /^season_\d{6}$/.test(id) && a <= 1000;
+    if (e.kind === 'interest') { const j = S.jars.find(x => x.id === e.ref); return e.to === e.by && !!j && j.ownerId === e.to && id === 'ji_' + e.ref && a === jarInterest(j); }
     return false;
   }
   if (e.kind === 'send') return e.by === e.from && !SYS[e.to];
   if (e.kind === 'fine' || e.kind === 'jackpot') return !boss || e.by === boss;
+  if (e.kind === 'dice') return diceOk(e);
+  if (e.kind === 'scratch') return scratchOk(e);
   if (e.kind === 'flip') return e.by === (e.from === 'house' ? e.to : e.from) && a <= CFG.maxBet;
   if (e.kind === 'loanfund' || e.kind === 'bidhold') return e.by === e.from && e.to === 'escrow';
   if (e.kind === 'loan') return e.from === 'escrow' && e.by === e.to;
+  if (e.kind === 'jarlock') return e.by === e.from && e.to === 'escrow';
+  if (e.kind === 'jarback') return e.from === 'escrow' && e.by === e.to;
   if (e.kind === 'repay') return e.by === e.from && !SYS[e.to];
   return true;
 }
@@ -567,6 +601,7 @@ function recompute() {
     if (['open', 'claimed', 'submitted'].includes(c.status)) locked[c.posterId] = (locked[c.posterId] || 0) + num(c.reward);
   }
   for (const a of S.auctions) if (a.status === 'open' && a.topBidder) locked[a.topBidder] = (locked[a.topBidder] || 0) + num(a.topBid);
+  for (const j of S.jars) if (j.status === 'locked') locked[j.ownerId] = (locked[j.ownerId] || 0) + num(j.amount);
   for (const q of S.ious) if (q.status === 'offered') locked[q.lenderId] = (locked[q.lenderId] || 0) + num(q.principal);
   S.stats = st; S.locked = locked;
 }
@@ -781,6 +816,8 @@ function line(e, mine) {
       case 'refund': return [inc ? 'Returned to you' : 'Refunded', note];
       case 'buy': return [inc ? `Sold: ${note}` : `Bought: ${note}`, inc ? `To ${n(e.from)}` : `From ${n(e.to)}`];
       case 'flip': return [inc ? 'Coin flip win' : 'Coin flip loss', note];
+      case 'dice': return [inc ? 'Dice win' : 'Dice loss', note];
+      case 'scratch': return [inc ? 'Scratch card win' : 'Scratch card', note];
       case 'duel': return [inc ? `Won a duel vs ${n(e.from)}` : `Lost a duel vs ${n(e.to)}`, ''];
       case 'ticket': return ['Jackpot tickets', note];
       case 'jackpot': return ['Jackpot win', note];
@@ -792,6 +829,10 @@ function line(e, mine) {
       case 'bidhold': return ['Bid placed', note];
       case 'bidrel': return ['Bid returned, you were outbid', note];
       case 'auctionpay': return [`Auction sold: ${note}`, ''];
+      case 'jarlock': return ['Locked in savings jar', note];
+      case 'jarback': return ['Savings jar returned', ''];
+      case 'interest': return ['Savings interest', ''];
+      case 'season': return ['Monthly champion prize', note];
       default: return [inc ? `From ${n(e.from)}` : `To ${n(e.to)}`, note];
     }
   }
@@ -805,6 +846,8 @@ function line(e, mine) {
     case 'refund': return [`${n(e.to)} got ${a} back`, note];
     case 'buy': return [`${n(e.from)} bought ${note}`, ''];
     case 'flip': return [`${n(e.from === 'house' ? e.to : e.from)} ${e.from === 'house' ? 'won' : 'lost'} a coin flip`, note];
+    case 'dice': return [`${n(e.from === 'house' ? e.to : e.from)} ${e.from === 'house' ? 'won' : 'lost'} at dice`, note];
+    case 'scratch': return [`${n(e.from === 'house' ? e.to : e.from)} ${e.from === 'house' ? 'won on' : 'played'} a scratch card`, ''];
     case 'duel': return [`${n(e.to)} beat ${n(e.from)} in a duel`, ''];
     case 'ticket': return [`${n(e.from)} bought jackpot tickets`, note];
     case 'jackpot': return [`${n(e.to)} won the jackpot`, ''];
@@ -816,6 +859,10 @@ function line(e, mine) {
     case 'bidhold': return [`${n(e.from)} bid ${a}`, note];
     case 'bidrel': return [`${n(e.to)} was outbid`, note];
     case 'auctionpay': return [`${n(e.to)} sold ${note} at auction`, ''];
+    case 'jarlock': return [`${n(e.from)} locked coins in a savings jar`, ''];
+    case 'jarback': return [`${n(e.to)} collected a savings jar`, ''];
+    case 'interest': return [`${n(e.to)} earned savings interest`, ''];
+    case 'season': return [`${n(e.to)} won the monthly prize`, note];
     default: return [`${n(e.from)} to ${n(e.to)}`, note];
   }
 }
@@ -850,7 +897,7 @@ views.home = {
     <div class="actions" id="homeActions"></div>
     <div class="grid2">
       <section class="card" id="homeFeed" aria-label="Activity"></section>
-      <div class="stack"><section class="card" id="homeAllow" aria-label="Weekly allowance"></section><section class="card" id="homeIous" aria-label="IOUs"></section><section class="card" id="homeTop" aria-label="Richest"></section></div>
+      <div class="stack"><section class="card" id="homeAllow" aria-label="Weekly allowance"></section><section class="card" id="homeIous" aria-label="IOUs"></section><section class="card" id="homeJar" aria-label="Savings jar"></section><section class="card" id="homeTop" aria-label="Richest"></section></div>
     </div>`,
   update() {
     const me = S.uid, rk = ranked(), pos = rk.findIndex(r => r.id === me) + 1, al = allowInfo();
@@ -874,6 +921,7 @@ views.home = {
       <p class="muted" style="font-size:14.5px">${al.claimed ? `Claimed for this week. Next one opens ${dateText(al.next)}.` : 'Claim it any day this week. It resets every Monday, and a missed week is gone.'}</p>
       ${al.claimed ? '' : `<button class="btn pri" style="width:100%;margin-top:12px" data-act="allowance">Claim ${fmt(al.amount)}</button>`}`);
     setHTML('#homeIous', iousHTML());
+    setHTML('#homeJar', jarHTML());
     setHTML('#homeTop', `
       <div class="hd"><h2>Richest</h2><a class="muted" href="#ranks">All ranks</a></div>
       ${rk.length ? `<div>${rk.slice(0, 3).map((r, i) => `<div class="rk${i === 0 ? ' first' : ''}"><span class="n">${i + 1}</span>${avatar(r.id, 34)}<span class="nm">${esc(nameOf(r.id))}</span>${money(r.bal)}</div>`).join('')}</div>` : emptyBox('No players yet', 'Share the link so your cousins can join.')}`);
@@ -918,7 +966,7 @@ views.jobs = {
       <div class="hd" style="margin-bottom:14px"><div><h2>Jobs</h2><p class="muted">Pay is locked when you post, and released when you approve.</p></div><button class="btn" data-act="postJob">${icon('plus')} Post a job</button></div>
       <div class="seg" data-seg="jobs" role="group" aria-label="Filter jobs" style="margin-bottom:14px">
         ${[['open', 'Open'], ['active', 'In progress'], ['done', 'Finished']].map(([k, l]) => `<button data-act="jf" data-v="${k}" aria-pressed="${f === k}">${l} (${sets[k].length})</button>`).join('')}</div>
-      ${list.length ? `<div class="tix">${list.map(jobCard).join('')}</div>` : emptyBox(...empties[f])}`);
+      ${list.length ? `<div class="tix">${list.map(jobCard).join('')}</div>` : emptyBox(...empties[f])}${recurringCard()}`);
   }
 };
 function jobCard(c) {
@@ -933,7 +981,7 @@ function jobCard(c) {
     <div class="stub"><span class="v">${fmt(c.reward)}</span>${coinIco}<small>pay</small></div>
     <div class="bd"><div class="hd" style="align-items:flex-start"><h3>${esc(c.title)}</h3><span class="chip ${st[0]}">${st[1]}</span></div>
       ${c.details ? `<p>${esc(c.details)}</p>` : ''}
-      <div class="meta">${avatar(c.posterId, 22)}<span>${esc(nameOf(c.posterId))}${c.workerId ? ` → ${esc(nameOf(c.workerId))}` : ''}</span><span>${ago(c.createdAt)}</span></div>
+      <div class="meta">${avatar(c.posterId, 22)}<span>${esc(nameOf(c.posterId))}${c.workerId ? ` → ${esc(nameOf(c.workerId))}` : ''}</span><span>${ago(c.createdAt)}</span>${c.tpl ? '<span class="chip off">Repeats</span>' : ''}</div>
       ${a ? `<div class="acts">${a}</div>` : ''}</div></article>`;
 }
 
@@ -1004,29 +1052,17 @@ views.shop = {
 
 views.ranks = {
   update() {
-    const rk = ranked(), me = S.uid;
-    const total = rk.reduce((s, r) => s + Math.max(0, r.bal), 0);
-    const work = Object.keys(S.players).map(id => ({ id, ...(S.stats[id] || { jobs: 0, earned: 0 }) })).filter(r => r.jobs > 0).sort((a, b) => b.jobs - a.jobs || b.earned - a.earned).slice(0, 5);
-    const luck = Object.keys(S.players).map(id => ({ id, ...(S.stats[id] || { flips: 0, flipNet: 0 }) })).filter(r => r.flips > 0).sort((a, b) => b.flipNet - a.flipNet).slice(0, 5);
-    const row = (r, i, right, crown) => `<div class="rk${i === 0 ? ' first' : ''}"><span class="n">${i + 1}</span>${avatar(r.id, 36)}<span class="nm">${esc(nameOf(r.id))}${r.id === me ? ' (you)' : ''}</span>${i === 0 && crown ? `<svg class="i crown" aria-hidden="true"><use href="#i-crown"/></svg>` : ''}${right}</div>`;
-    setHTML('#view', `
-      <div class="hd" style="margin-bottom:14px"><div><h2>Ranks</h2><p class="muted">Who has the most, who works hardest, who has the luck.</p></div></div>
-      <div class="ranks">
-        <section class="card"><div class="hd"><h2>Richest</h2><div class="muted">In circulation <b class="num" style="color:var(--text)">${fmt(total)}</b></div></div>
-          ${rk.length ? rk.map((r, i) => row(r, i, money(r.bal), true)).join('') : emptyBox('No players yet', 'Share the link so your cousins can join.')}</section>
-        <div class="stack">
-          <section class="card"><h2>Hardest workers</h2>${work.length ? work.map((r, i) => row(r, i, `<span class="muted">${r.jobs} job${r.jobs === 1 ? '' : 's'}</span>`)).join('') : emptyBox('No jobs done', 'Finish a paid job to get on this list.')}</section>
-          <section class="card"><h2>Luckiest</h2>${luck.length ? luck.map((r, i) => row(r, i, `<span class="num ${r.flipNet >= 0 ? 'up' : 'down'}">${r.flipNet >= 0 ? '+' : '−'}${fmt(Math.abs(r.flipNet))}</span>`)).join('') : emptyBox('No flips yet', 'Win a coin flip to get on this list.')}</section>
-        </div></div>`);
+    const seg = `<div class="seg" data-seg="ranks" role="group" aria-label="Rank view">${[['rich', 'Richest'], ['month', 'This month'], ['fame', 'Hall of fame']].map(([k, l]) => `<button data-act="rk" data-v="${k}" aria-pressed="${S.rk === k}">${l}</button>`).join('')}</div>`;
+    setHTML('#view', `<div class="hd" style="margin-bottom:14px"><div><h2>Ranks</h2><p class="muted">Who has the most, who works hardest, who has the luck.</p></div></div><div style="margin-bottom:14px">${seg}</div>${ranksBody()}`);
   }
 };
 
 /* casino: mounted once, regions updated in place so the coin never gets rebuilt mid-flip */
 views.casino = {
   shell: () => `
-    <div class="hd" style="margin-bottom:14px"><div><h2>Casino</h2><p class="muted">Fair coins. Every flip is saved for everyone to see.</p></div></div>
+    <div class="hd" style="margin-bottom:14px"><div><h2>Casino</h2><p class="muted">Every flip, roll and card is saved for everyone to see.</p></div></div>
     <div class="cgrid">
-      <section class="card" aria-label="Coin flip">
+      <div class="gamecol">${gameSeg()}<section class="card" data-game="flip" aria-label="Coin flip">
         <div class="sides" role="group" aria-label="Your call">
           <button class="side" data-act="side" data-v="heads">${miniCoin('heads')} Heads</button>
           <button class="side" data-act="side" data-v="tails">${miniCoin('tails')} Tails</button></div>
@@ -1037,15 +1073,16 @@ views.casino = {
         <div class="result" id="flipResult" role="status">Pick a side and a bet.</div>
         <div class="recent" id="recent"></div>
         <div class="sub2" id="flipStats"></div>
-      </section>
+      </section>${diceCard()}${scratchCard()}</div>
       <div class="stack"><section class="card" id="duels" aria-label="Duels"></section><section class="card" id="jackpot" aria-label="Jackpot"></section></div>
     </div>`,
   update() {
+    gamesRefresh();
     if (S.flipping) return;
     const me = S.uid, b = myBal(), f = S.flip;
     if (f.bet > Math.min(b, CFG.maxBet) && b > 0) f.bet = BETS.filter(x => x <= b).pop() || BETS[0];
-    $$('.side').forEach(el => el.setAttribute('aria-pressed', String(el.dataset.v === f.side)));
-    $$('.bet').forEach(el => { el.setAttribute('aria-pressed', String(num(el.dataset.v) === f.bet)); el.disabled = num(el.dataset.v) > b; });
+    $$('[data-game=flip] .side').forEach(el => el.setAttribute('aria-pressed', String(el.dataset.v === f.side)));
+    $$('[data-game=flip] .bet').forEach(el => { el.setAttribute('aria-pressed', String(num(el.dataset.v) === f.bet)); el.disabled = num(el.dataset.v) > b; });
     const fb = $('#flipBtn'); fb.disabled = f.bet > b || b <= 0; fb.textContent = b <= 0 ? 'You have no Kin' : `Toss for ${fmt(f.bet)}`;
     fb.setAttribute('aria-label', `Toss for ${fmt(f.bet)}. Press and hold to throw higher.`);
     const mine = S.led.filter(e => e.kind === 'flip' && (e.from === me || e.to === me));
@@ -1138,6 +1175,7 @@ function maybeSetup() {
   if (S.isOwner && !S.config && !S.cfgWriting) { S.cfgWriting = true; put('config', 'main', { ownerId: S.uid, createdAt: Date.now() }).catch(() => { S.cfgWriting = false; }); }
   if (S.canWrite && S.players[S.uid] && !S.ledger.some(e => e.id === `welcome_${S.uid}`) && !S.welcoming) { S.welcoming = true; put('ledger', `welcome_${S.uid}`, { from: 'mint', to: S.uid, amount: CFG.welcome, kind: 'welcome', note: '', by: S.uid, ts: Date.now() }).catch(() => { S.welcoming = false; }); }
   if (S.canWrite && !S.players[S.uid] && !S.onboarding) { S.onboarding = true; profileModal(true); }
+  if (S.players[S.uid]) { runRecurring(); awardSeasons(); }
 }
 
 /* ---------- writes ---------- */
@@ -1250,6 +1288,376 @@ async function fbConnect() {
   return { db, uid: user.uid, email: user.email || '', signOut: () => Au.signOut(auth) };
 }
 
+const acts = {}, forms = {};
+/* ---------- extras: recurring jobs, savings jar, monthly board, hall of fame ---------- */
+const JAR_TERMS = [[1, 3], [2, 7], [4, 15]]; /* weeks, percent */
+function jarInterest(j) { const P = num(j.amount); return Math.min(P, Math.round(P * num(j.rate) / 100)); }
+const dayKey = d => `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}`;
+const monthKeyOf = ts => { const d = new Date(ts); return `${d.getFullYear()}${pad(d.getMonth() + 1)}`; };
+const monthLabel = key => new Date(+key.slice(0, 4), +key.slice(4) - 1, 1).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
+const prevMonthKey = (key, back = 1) => { const d = new Date(+key.slice(0, 4), +key.slice(4) - 1 - back, 1); return `${d.getFullYear()}${pad(d.getMonth() + 1)}`; };
+function weekIdx(k) { const y = +k.slice(0, 4), w = +k.slice(5), j4 = new Date(Date.UTC(y, 0, 4)); return Math.round((Date.UTC(y, 0, 4) - ((j4.getUTCDay() + 6) % 7) * 864e5 + (w - 1) * WEEK) / WEEK); }
+
+/* monthly board: coins earned from jobs and sales (not casino luck, gifts or loans) */
+function monthBoard(key) {
+  const out = {};
+  for (const e of S.led) {
+    if (monthKeyOf(e.ts) !== key) continue;
+    if ((e.kind === 'payout' || e.kind === 'auctionpay' || e.kind === 'buy') && S.players[e.to]) out[e.to] = (out[e.to] || 0) + e.amount;
+  }
+  return Object.keys(out).map(id => ({ id, earned: out[id] })).sort((a, b) => b.earned - a.earned || num((S.players[a.id] || {}).joinedAt) - num((S.players[b.id] || {}).joinedAt));
+}
+let awarding = false;
+async function awardSeasons() {
+  if (awarding || !S.isOwner || !S.canWrite || !S.uid) return;
+  const cur = monthKeyOf(Date.now()), have = new Set(S.ledger.filter(e => e.kind === 'season').map(e => e.id));
+  const todo = [];
+  for (let b = 1; b <= 3; b++) { const key = prevMonthKey(cur, b); if (!have.has(`season_${key}`)) { const top = monthBoard(key)[0]; if (top) todo.push([key, top]); } }
+  if (!todo.length) return;
+  awarding = true;
+  try {
+    for (const [key, top] of todo) {
+      await put('ledger', `season_${key}`, { from: 'mint', to: top.id, amount: CFG.seasonPrize, kind: 'season', note: `${monthLabel(key)} champion`, ref: key, earned: top.earned, by: S.uid, ts: Date.now() });
+      if (top.id === S.uid) { toast(`You were the ${monthLabel(key)} champion: +${fmt(CFG.seasonPrize)} Kin.`, 'ok'); burst(120); }
+    }
+  } catch (e) { /* try again on the next update */ } finally { awarding = false; }
+}
+function hallOfFame() {
+  const rec = [], P = id => !!S.players[id];
+  let best = null;
+  for (const e of S.led) if ((e.kind === 'flip' || e.kind === 'dice' || e.kind === 'scratch') && e.from === 'house' && P(e.to) && (!best || e.amount > best.amount)) best = e;
+  if (best) rec.push({ t: 'Biggest casino win', id: best.to, v: money(best.amount) });
+  const jp = S.rounds.slice().sort((a, b) => num(b.pot) - num(a.pot))[0];
+  if (jp && P(jp.winnerId)) rec.push({ t: 'Biggest jackpot', id: jp.winnerId, v: money(num(jp.pot)) });
+  const jobs = Object.keys(S.players).map(id => ({ id, n: (S.stats[id] || {}).jobs || 0 })).sort((a, b) => b.n - a.n)[0];
+  if (jobs && jobs.n > 0) rec.push({ t: 'Most jobs done', id: jobs.id, v: `${jobs.n} job${jobs.n === 1 ? '' : 's'}` });
+  const weeks = {};
+  for (const e of S.led) if (e.kind === 'allowance' && P(e.to)) (weeks[e.to] || (weeks[e.to] = new Set())).add(weekIdx(e.id.slice(-7)));
+  let sk = null;
+  for (const id of Object.keys(weeks)) {
+    const a = [...weeks[id]].sort((x, y) => x - y); let run = 0, top = 0;
+    a.forEach((w, i) => { run = i && w === a[i - 1] + 1 ? run + 1 : 1; if (run > top) top = run; });
+    if (top >= 2 && (!sk || top > sk.n)) sk = { id, n: top };
+  }
+  if (sk) rec.push({ t: 'Longest allowance streak', id: sk.id, v: `${sk.n} weeks` });
+  const bal = {}, peak = {};
+  for (const e of S.led.slice().reverse()) {
+    bal[e.from] = (bal[e.from] || 0) - e.amount; bal[e.to] = (bal[e.to] || 0) + e.amount;
+    for (const id of [e.from, e.to]) if (P(id) && bal[id] > (peak[id] || 0)) peak[id] = bal[id];
+  }
+  const rich = Object.keys(peak).sort((a, b) => peak[b] - peak[a])[0];
+  if (rich) rec.push({ t: 'Most coins ever held', id: rich, v: money(peak[rich]) });
+  const champs = S.led.filter(e => e.kind === 'season').sort((a, b) => (a.ref < b.ref ? 1 : -1));
+  return { rec, champs };
+}
+function ranksBody() {
+  const me = S.uid, rk = ranked();
+  const row = (r, i, right, crown) => `<div class="rk${i === 0 ? ' first' : ''}"><span class="n">${i + 1}</span>${avatar(r.id, 36)}<span class="nm">${esc(nameOf(r.id))}${r.id === me ? ' (you)' : ''}</span>${i === 0 && crown ? `<svg class="i crown" aria-hidden="true"><use href="#i-crown"/></svg>` : ''}${right}</div>`;
+  if (S.rk === 'month') {
+    const key = monthKeyOf(Date.now()), board = monthBoard(key), now = new Date(), left = Math.max(1, Math.ceil((new Date(now.getFullYear(), now.getMonth() + 1, 1) - now) / 864e5));
+    const last = S.led.find(e => e.kind === 'season' && e.ref === prevMonthKey(key));
+    return `<section class="card"><div class="hd"><h2>${esc(monthLabel(key))}</h2><span class="chip open">${left} day${left === 1 ? '' : 's'} left</span></div>
+      <p class="muted" style="margin-bottom:10px;font-size:14.5px">Ranked by coins earned from jobs and sales. Casino wins, gifts and loans do not count. The winner gets ${fmt(CFG.seasonPrize)} Kin from the Bank on the 1st.</p>
+      ${board.length ? board.map((r, i) => row(r, i, money(r.earned), true)).join('') : emptyBox('Nobody has earned yet', 'Finish a paid job or sell something to get on the board.')}
+      ${last ? `<p class="muted" style="margin-top:12px;font-size:14.5px">Last month: <b style="color:var(--text)">${esc(nameOf(last.to))}</b> won with ${fmt(num(last.earned))} earned.</p>` : ''}</section>`;
+  }
+  if (S.rk === 'fame') {
+    const { rec, champs } = hallOfFame();
+    return `<div class="ranks"><section class="card"><h2>Records</h2>${rec.length ? rec.map(r => `<div class="rk">${avatar(r.id, 36)}<span class="nm"><span style="display:block">${esc(nameOf(r.id))}</span><span class="muted" style="font-size:13.5px;font-weight:400">${r.t}</span></span><span class="num" style="font-weight:600">${r.v}</span></div>`).join('') : emptyBox('No records yet', 'Play a few games and finish some jobs to set the first ones.')}</section>
+      <section class="card"><h2>Monthly champions</h2>${champs.length ? champs.map(e => `<div class="rk">${avatar(e.to, 36)}<span class="nm"><span style="display:block">${esc(nameOf(e.to))}</span><span class="muted" style="font-size:13.5px;font-weight:400">${esc(monthLabel(String(e.ref)))}</span></span>${money(e.amount)}</div>`).join('') : emptyBox('No champions yet', 'The first one is crowned on the 1st of next month.')}</section></div>`;
+  }
+  const total = rk.reduce((s, r) => s + Math.max(0, r.bal), 0);
+  const work = Object.keys(S.players).map(id => ({ id, ...(S.stats[id] || { jobs: 0, earned: 0 }) })).filter(r => r.jobs > 0).sort((a, b) => b.jobs - a.jobs || b.earned - a.earned).slice(0, 5);
+  const luck = Object.keys(S.players).map(id => ({ id, ...(S.stats[id] || { flips: 0, flipNet: 0 }) })).filter(r => r.flips > 0).sort((a, b) => b.flipNet - a.flipNet).slice(0, 5);
+  return `<div class="ranks">
+    <section class="card"><div class="hd"><h2>Richest</h2><div class="muted">In circulation <b class="num" style="color:var(--text)">${fmt(total)}</b></div></div>
+      ${rk.length ? rk.map((r, i) => row(r, i, money(r.bal), true)).join('') : emptyBox('No players yet', 'Share the link so your cousins can join.')}</section>
+    <div class="stack">
+      <section class="card"><h2>Hardest workers</h2>${work.length ? work.map((r, i) => row(r, i, `<span class="muted">${r.jobs} job${r.jobs === 1 ? '' : 's'}</span>`)).join('') : emptyBox('No jobs done', 'Finish a paid job to get on this list.')}</section>
+      <section class="card"><h2>Luckiest</h2>${luck.length ? luck.map((r, i) => row(r, i, `<span class="num ${r.flipNet >= 0 ? 'up' : 'down'}">${r.flipNet >= 0 ? '+' : '−'}${fmt(Math.abs(r.flipNet))}</span>`)).join('') : emptyBox('No flips yet', 'Win a coin flip to get on this list.')}</section>
+    </div></div>`;
+}
+acts.rk = ({ v }) => { S.rk = v; schedule(); };
+
+/* recurring jobs: the poster's phone reposts the job each day or week, locking the pay each time */
+let recBusy = false;
+async function postRecurring(t, now = new Date()) {
+  const key = t.every === 'day' ? dayKey(now) : weekKey(now), id = `rj_${t.id}_${key}`, ref = S.db.doc(`chores/${id}`);
+  if ((await ref.get()).exists) return;
+  const ts = Date.now(), reward = num(t.reward);
+  await put('ledger', `esc_${id}`, { from: S.uid, to: 'escrow', amount: reward, kind: 'escrow', note: t.title, ref: id, by: S.uid, ts });
+  try { await ref.set({ title: t.title, details: t.details || '', reward, posterId: S.uid, workerId: null, status: 'open', createdAt: ts, updatedAt: ts, tpl: t.id, period: key }); }
+  catch (e) { await S.db.doc(`ledger/esc_${id}`).delete().catch(() => {}); throw e; }
+}
+async function runRecurring() {
+  if (recBusy || !S.canWrite || !S.uid) return;
+  const now = new Date();
+  const due = S.recurring.filter(t => t.posterId === S.uid && t.active !== false && num(t.reward) > 0).filter(t => {
+    const key = t.every === 'day' ? dayKey(now) : weekKey(now);
+    if (S.chores.some(c => c.id === `rj_${t.id}_${key}`)) return false;
+    if (S.chores.some(c => c.tpl === t.id && ['open', 'claimed', 'submitted'].includes(c.status))) return false;
+    return myBal() >= num(t.reward);
+  });
+  if (!due.length) return;
+  recBusy = true;
+  try { for (const t of due) await postRecurring(t, now); } catch (e) { /* try again on the next update */ } finally { recBusy = false; }
+}
+function recurringCard() {
+  const mine = S.recurring.filter(t => t.posterId === S.uid && t.active !== false);
+  if (!mine.length) return '';
+  return `<section class="card" style="margin-top:16px"><h2>Your repeating jobs</h2><p class="muted" style="margin-bottom:6px;font-size:14.5px">They repost themselves when you open the app, once the last one is finished or cancelled and you have the coins.</p>
+    ${mine.map(t => `<div class="jar"><div class="tx"><b>${esc(t.title)}</b><small>${t.every === 'day' ? 'Every day' : 'Every week'}, ${fmt(num(t.reward))} Kin each time</small></div><button class="btn sm danger" data-act="stopRecurring" data-id="${esc(t.id)}" data-confirm="1">Stop repeating</button></div>`).join('')}</section>`;
+}
+acts.stopRecurring = ({ id }) => { if (!needWrite()) return; guard(async () => { await S.db.doc(`recurring/${id}`).delete(); toast('Stopped. Jobs already posted stay on the board.', 'ok'); }); };
+
+/* savings jar */
+function jarHTML() {
+  const mine = S.jars.filter(j => j.ownerId === S.uid && j.status === 'locked').sort((a, b) => num(a.unlockAt) - num(b.unlockAt));
+  const held = mine.reduce((s, j) => s + num(j.amount), 0), room = Math.max(0, CFG.jarCap - held), now = Date.now();
+  const rows = mine.map(j => {
+    const ready = num(j.unlockAt) <= now, id = esc(j.id), I = jarInterest(j);
+    return `<div class="jar"><div class="tx"><b>${money(num(j.amount))} <span class="muted" style="font-weight:400">+${fmt(I)} interest</span></b><small>${ready ? 'Ready to collect' : `Unlocks ${dateText(num(j.unlockAt))}`}</small></div>${ready ? `<button class="btn sm pri" data-act="jarCollect" data-id="${id}">Collect ${fmt(num(j.amount) + I)}</button>` : `<button class="btn sm danger" data-act="jarBreak" data-id="${id}" data-confirm="1">Break early</button>`}</div>`;
+  }).join('');
+  return `<div class="hd"><h2>Savings jar</h2><button class="btn sm" data-act="jarModal" ${room < 1 ? 'disabled' : ''}>${icon('plus')} Lock coins</button></div>
+    ${rows || emptyBox('Nothing saved', 'Lock coins for 1 to 4 weeks and the Bank adds interest when you collect.')}
+    ${mine.length ? `<p class="muted" style="font-size:13.5px;margin-top:6px">You can lock up to ${fmt(CFG.jarCap)} in total. Breaking a jar early returns your coins but no interest.</p>` : ''}`;
+}
+function jarQuote(f) {
+  const P = num(f.elements.amount.value), t = JAR_TERMS.find(x => x[0] === num((f.querySelector('input[name=term]:checked') || {}).value)) || JAR_TERMS[0];
+  if (P < 1) return 'Enter an amount to see what you get back.';
+  const I = Math.min(P, Math.round(P * t[1] / 100));
+  return `You get <b>${fmt(P + I)}</b> back on ${dateText(Date.now() + t[0] * WEEK)}: ${fmt(P)} plus ${fmt(I)} interest.`;
+}
+acts.jarModal = () => {
+  if (!needWrite()) return;
+  const held = S.jars.filter(j => j.ownerId === S.uid && j.status === 'locked').reduce((s, j) => s + num(j.amount), 0), room = Math.max(0, CFG.jarCap - held);
+  openModal(`${mhead('Lock coins')}
+    <form class="form" data-form="jar" novalidate>
+      <p class="muted">The coins are locked until the date. Then the Bank adds interest.</p>
+      <label class="f"><span>Amount <span class="hint">You have ${fmt(myBal())}. Room left: ${fmt(room)}</span></span><input type="number" name="amount" min="1" max="${room}" step="1" inputmode="numeric" placeholder="0"></label>
+      ${amountQuick([25, 50, 100].filter(v => v <= room), 'amount')}
+      <fieldset class="pickers opts" style="grid-template-columns:repeat(3,1fr)"><legend class="lg">Lock for</legend>${JAR_TERMS.map(([w, p], i) => `<label class="pcard"><input type="radio" name="term" value="${w}"${i === 1 ? ' checked' : ''}><span class="n">${w} wk · ${p}%</span></label>`).join('')}</fieldset>
+      <div class="quote" id="jq" aria-live="polite">Enter an amount to see what you get back.</div>
+      <p class="err" role="alert"></p><button class="btn pri" type="submit">Lock coins</button>
+    </form>`);
+};
+document.addEventListener('input', e => { const f = e.target.closest && e.target.closest('form[data-form=jar]'); if (f) { const q = $('#jq', f); if (q) q.innerHTML = jarQuote(f); } });
+document.addEventListener('change', e => { const f = e.target.closest && e.target.closest('form[data-form=jar]'); if (f) { const q = $('#jq', f); if (q) q.innerHTML = jarQuote(f); } });
+forms.jar = async f => {
+  if (!needWrite()) return;
+  const amt = num(f.elements.amount.value), weeks = num((f.querySelector('input[name=term]:checked') || {}).value), t = JAR_TERMS.find(x => x[0] === weeks);
+  const held = S.jars.filter(j => j.ownerId === S.uid && j.status === 'locked').reduce((s, j) => s + num(j.amount), 0);
+  if (!t) return ferr(f, 'Pick how long to lock it.');
+  if (amt < 1) return ferr(f, 'Enter an amount of at least 1.');
+  if (amt > myBal()) return ferr(f, `You only have ${fmt(myBal())} Kin.`);
+  if (held + amt > CFG.jarCap) return ferr(f, `You can lock ${fmt(CFG.jarCap)} in total. Room left: ${fmt(Math.max(0, CFG.jarCap - held))}.`);
+  await busy(f, async () => {
+    const id = rid('j'), now = Date.now();
+    await put('ledger', `jl_${id}`, { from: S.uid, to: 'escrow', amount: amt, kind: 'jarlock', note: `Savings jar, ${weeks} week${weeks === 1 ? '' : 's'}`, ref: id, by: S.uid, ts: now });
+    try { await put('jars', id, { ownerId: S.uid, amount: amt, weeks, rate: t[1], createdAt: now, unlockAt: now + weeks * WEEK, status: 'locked' }); }
+    catch (e) { await S.db.doc(`ledger/jl_${id}`).delete().catch(() => {}); throw e; }
+    closeModal(); toast(`Locked ${fmt(amt)}. Collect it on ${dateText(now + weeks * WEEK)}.`, 'ok');
+  });
+};
+async function jarOut(id, early) {
+  if (!needWrite()) return;
+  await guard(async () => {
+    const ref = S.db.doc(`jars/${id}`);
+    await lease(ref, async () => {
+      const j = (await ref.get()).data();
+      if (!j || j.ownerId !== S.uid || j.status !== 'locked') return;
+      const ready = num(j.unlockAt) <= Date.now();
+      if (!early && !ready) return toast('Not ready yet.', 'warn');
+      const I = early && !ready ? 0 : jarInterest(j), ts = Date.now();
+      await put('ledger', `jr_${id}`, { from: 'escrow', to: S.uid, amount: num(j.amount), kind: 'jarback', note: 'Savings jar', ref: id, by: S.uid, ts });
+      if (I > 0) await put('ledger', `ji_${id}`, { from: 'mint', to: S.uid, amount: I, kind: 'interest', note: 'Savings jar interest', ref: id, by: S.uid, ts });
+      await ref.update({ status: I > 0 || ready ? 'collected' : 'broken', collectedAt: ts });
+      if (I > 0) { burst(60 + I * 3); toast(`Collected ${fmt(num(j.amount) + I)} Kin, including ${fmt(I)} interest.`, 'ok'); }
+      else toast(ready ? `Collected ${fmt(num(j.amount))} Kin.` : `Jar broken early. ${fmt(num(j.amount))} Kin returned, no interest.`, ready ? 'ok' : 'warn');
+    });
+  });
+}
+acts.jarCollect = ({ id }) => jarOut(id, false);
+acts.jarBreak = ({ id }) => jarOut(id, true);
+
+/* ---------- casino: dice (over or under) and scratch cards ---------- */
+const DICE = { edge: 97, minChance: 5, maxChance: 80 };
+const SCRATCH = { cost: 10, prizes: [[0, 45], [5, 20], [10, 20], [20, 10], [50, 4], [200, 1]] };
+const diceWin = (dir, chance, roll) => (dir === 'under' ? roll <= chance : roll > 100 - chance);
+const diceProfit = (bet, chance) => Math.floor(bet * (DICE.edge / chance) - bet + 1e-9);
+const diceMult = chance => (DICE.edge / chance).toFixed(2);
+function diceOk(e) {
+  const bet = e.bet, ch = e.chance, roll = e.roll;
+  if (![bet, ch, roll].every(Number.isInteger) || ch < DICE.minChance || ch > DICE.maxChance || roll < 1 || roll > 100 || bet < 1 || bet > CFG.diceMax || (e.dir !== 'under' && e.dir !== 'over')) return false;
+  const profit = diceProfit(bet, ch); if (profit < 1) return false;
+  return diceWin(e.dir, ch, roll) ? e.from === 'house' && e.by === e.to && e.amount === profit : e.to === 'house' && e.by === e.from && e.amount === bet;
+}
+function scratchOk(e) {
+  const p = e.prize;
+  if (!Number.isInteger(p) || p === SCRATCH.cost || !SCRATCH.prizes.some(x => x[0] === p)) return false;
+  return p > SCRATCH.cost ? e.from === 'house' && e.by === e.to && e.amount === p - SCRATCH.cost : e.to === 'house' && e.by === e.from && e.amount === SCRATCH.cost - p;
+}
+const gameNet = kind => S.led.filter(e => e.kind === kind && (e.from === S.uid || e.to === S.uid)).reduce((s, e) => s + (e.to === S.uid ? e.amount : -e.amount), 0);
+const netHTML = (kind, label) => { const n = S.led.filter(e => e.kind === kind && (e.from === S.uid || e.to === S.uid)).length; if (!n) return ''; const v = gameNet(kind); return `<span>${label}: <b class="num ${v >= 0 ? 'up' : 'down'}">${v >= 0 ? '+' : '−'}${fmt(Math.abs(v))}</b> over ${n}</span>`; };
+
+S.game = 'flip'; S.dice = { dir: 'under', chance: 50, bet: 10 }; S.rolling = false;
+const SC = { state: 'idle', prize: null, id: null, freeze: false };
+const gameSeg = () => `<div class="seg" data-seg="games" role="group" aria-label="Game" style="margin-bottom:14px">${[['flip', 'Coin flip'], ['dice', 'Dice'], ['scratch', 'Scratch card']].map(([k, l]) => `<button data-act="game" data-v="${k}" aria-pressed="${k === 'flip'}">${l}</button>`).join('')}</div>`;
+acts.game = ({ v }) => { S.game = v; schedule(); };
+function gameSwitch() {
+  $$('[data-game]').forEach(el => { el.hidden = el.dataset.game !== S.game; });
+  $$('[data-act=game]').forEach(el => el.setAttribute('aria-pressed', String(el.dataset.v === S.game)));
+}
+
+/* dice */
+const diceCard = () => `<section class="card" data-game="dice" aria-label="Dice" hidden>
+  <p class="dice-num" id="dNum" aria-live="polite">50</p>
+  <div class="dwrap"><div class="dtrack" id="dTrack"><i class="dzone" id="dZone"></i><b class="dmark" id="dMark" hidden></b></div><div class="dscale" aria-hidden="true"><span>1</span><span>50</span><span>100</span></div></div>
+  <div class="sides" role="group" aria-label="Over or under"><button class="side" data-act="ddir" data-v="under">Roll under</button><button class="side" data-act="ddir" data-v="over">Roll over</button></div>
+  <label class="f"><span>Chance of winning <b id="dChanceOut" class="num">50%</b></span><input type="range" id="dChance" min="${DICE.minChance}" max="${DICE.maxChance}" step="1" value="50"></label>
+  <div class="bets" role="group" aria-label="Bet size" style="margin-top:12px">${BETS.map(n => `<button class="bet" data-act="dbet" data-v="${n}" aria-label="Bet ${n}">${n}</button>`).join('')}</div>
+  <p class="dinfo" id="dInfo"></p>
+  <button class="btn pri tossbtn" id="dBtn" data-act="rollDice">Roll</button>
+  <div class="result" id="dResult" role="status">Pick over or under, a chance and a bet.</div>
+  <div class="sub2" id="dStats"></div>
+</section>`;
+function diceRefresh() {
+  const d = S.dice, b = myBal(), profit = diceProfit(d.bet, d.chance);
+  if (!S.rolling) {
+    $$('[data-act=ddir]').forEach(el => el.setAttribute('aria-pressed', String(el.dataset.v === d.dir)));
+    $$('[data-act=dbet]').forEach(el => { el.setAttribute('aria-pressed', String(num(el.dataset.v) === d.bet)); el.disabled = num(el.dataset.v) > Math.min(b, CFG.diceMax); });
+    const btn = $('#dBtn'); if (btn) { btn.disabled = d.bet > b || b <= 0 || profit < 1; btn.textContent = b <= 0 ? 'You have no Kin' : `Roll for ${fmt(d.bet)}`; }
+  }
+  const z = $('#dZone'); if (z) { z.style.left = d.dir === 'under' ? '0' : 'auto'; z.style.right = d.dir === 'over' ? '0' : 'auto'; z.style.width = d.chance + '%'; }
+  const sl = $('#dChance'); if (sl && num(sl.value) !== d.chance) sl.value = d.chance;
+  const co = $('#dChanceOut'); if (co) co.textContent = d.chance + '%';
+  const cond = d.dir === 'under' ? `${d.chance} or less` : `${101 - d.chance} or more`;
+  setHTML('#dInfo', profit < 1 ? `That bet is too small for that chance. Raise the bet or lower the chance.` : `Win if the roll (1 to 100) is <b>${cond}</b>. Pays <b>${diceMult(d.chance)}x</b>: win ${fmt(profit)} on a ${fmt(d.bet)} bet.`);
+  setHTML('#dStats', netHTML('dice', 'Your dice'));
+}
+acts.ddir = ({ v }) => { if (S.rolling) return; S.dice.dir = v; resetDice(); schedule(); };
+acts.dbet = ({ v }) => { if (S.rolling) return; S.dice.bet = num(v); schedule(); };
+document.addEventListener('input', e => { if (e.target && e.target.id === 'dChance' && !S.rolling) { S.dice.chance = num(e.target.value); resetDice(); diceRefresh(); } });
+function resetDice() { const m = $('#dMark'); if (m) m.hidden = true; const n = $('#dNum'); if (n) n.className = 'dice-num'; }
+function diceAnim(roll) {
+  const n = $('#dNum'), m = $('#dMark'); m.hidden = false;
+  const put2 = v => { m.style.left = (v - 0.5) + '%'; };
+  if (RM) { n.textContent = roll; put2(roll); return Promise.resolve(); }
+  return new Promise(res => {
+    let i = 0, delay = 40;
+    (function tick() {
+      if (i++ < 18) { const v = rnd(100) + 1; n.textContent = v; put2(v); delay *= 1.12; setTimeout(tick, delay); }
+      else { n.textContent = roll; put2(roll); setTimeout(res, 700); }
+    })();
+  });
+}
+acts.rollDice = async () => {
+  if (S.rolling || !needWrite()) return;
+  const d = { ...S.dice }, b = myBal(), profit = diceProfit(d.bet, d.chance);
+  if (d.bet > b) return toast('You do not have enough Kin for that bet.', 'warn');
+  if (profit < 1) return toast('That bet is too small for that chance.', 'warn');
+  S.rolling = true; S.freeze = { bal: b };
+  const btn = $('#dBtn'), res = $('#dResult'), num0 = $('#dNum');
+  btn.disabled = true; res.className = 'result'; res.textContent = 'Rolling…'; num0.className = 'dice-num';
+  $$('[data-act=ddir],[data-act=dbet]').forEach(x => (x.disabled = true)); $('#dChance').disabled = true;
+  const roll = rnd(100) + 1, win = diceWin(d.dir, d.chance, roll), id = rid('dice');
+  const cond = d.dir === 'under' ? `${d.chance} or less` : `${101 - d.chance} or more`;
+  const entry = win ? { from: 'house', to: S.uid, amount: profit } : { from: S.uid, to: 'house', amount: d.bet };
+  const write = put('ledger', id, { ...entry, kind: 'dice', note: `Needed ${cond}, rolled ${roll}`, bet: d.bet, chance: d.chance, dir: d.dir, roll, by: S.uid, ts: Date.now() });
+  try { if (navigator.vibrate) navigator.vibrate(12); } catch (e) { /* ignore */ }
+  const [w] = await Promise.allSettled([write, diceAnim(roll)]);
+  S.rolling = false; S.freeze = null; $('#dChance').disabled = false; $$('[data-act=ddir]').forEach(x => (x.disabled = false));
+  if (w.status === 'rejected') { res.textContent = 'That roll could not be saved, so no Kin moved.'; toast(errMsg(w.reason), 'bad'); resetDice(); }
+  else {
+    num0.className = 'dice-num ' + (win ? 'win' : 'lose');
+    res.innerHTML = `<span class="stamp ${win ? 'win' : 'lose'}">${win ? '+' + fmt(profit) : '−' + fmt(d.bet)}</span><span class="st">Rolled ${roll}. You needed ${cond}.</span>`;
+    if (win) { burst(Math.min(300, profit * 2)); flyCoins({ n: 5, dir: 'in' }); }
+  }
+  schedule();
+};
+
+/* scratch card */
+const scratchCard = () => `<section class="card" data-game="scratch" aria-label="Scratch card" hidden>
+  <div class="sc"><div class="sc-head"><b>Kin scratch card</b><span class="money">${SCRATCH.cost}<svg class="ico" aria-hidden="true"><use href="#i-coin"/></svg></span></div>
+    <div class="sc-win" id="scWin"><div class="sc-prize" id="scPrize"><span class="muted">?</span></div><canvas id="scCanvas" aria-hidden="true"></canvas></div>
+    <p class="sc-sub" id="scSub" role="status">Buy a card, then scratch the silver with your finger.</p></div>
+  <div class="row" style="margin-top:14px"><button class="btn pri tossbtn" id="scBuy" data-act="scBuy" style="flex:1">Buy a card for ${SCRATCH.cost}</button><button class="btn ghost" id="scReveal" data-act="scReveal" hidden>Reveal</button></div>
+  <p class="muted" style="font-size:13.5px;margin-top:12px">Odds: nothing 45%, 5 Kin 20%, money back 20%, 20 Kin 10%, 50 Kin 4%, 200 Kin 1%.</p>
+  <div class="sub2" id="scStats"></div>
+</section>`;
+const scKey = () => 'kin_sc_' + S.uid;
+const scSave = () => { try { if (SC.state === 'ready') localStorage.setItem(scKey(), JSON.stringify({ prize: SC.prize })); else localStorage.removeItem(scKey()); } catch (e) { /* optional */ } };
+function scPrizeHTML(p) { return p === 0 ? '<span class="sc-none">No prize this time</span>' : p === SCRATCH.cost ? '<span class="sc-none">Money back</span>' : `<span class="money big">${fmt(p)}<svg class="ico" aria-hidden="true"><use href="#i-coin"/></svg></span>`; }
+function scInit() {
+  const c = $('#scCanvas'), w = $('#scWin'); if (!c || !w) return;
+  setHTML('#scPrize', scPrizeHTML(SC.prize));
+  const r = w.getBoundingClientRect(), dpr = Math.min(2, window.devicePixelRatio || 1);
+  c.width = Math.max(1, Math.round(r.width * dpr)); c.height = Math.max(1, Math.round(r.height * dpr)); c.hidden = false; c.style.opacity = '1';
+  const x = c.getContext('2d'); x.globalCompositeOperation = 'source-over';
+  const g = x.createLinearGradient(0, 0, c.width, c.height); g.addColorStop(0, '#d7dedb'); g.addColorStop(0.5, '#a9b5af'); g.addColorStop(1, '#c8d1cc');
+  x.fillStyle = g; x.fillRect(0, 0, c.width, c.height);
+  for (let i = 0; i < 700; i++) { x.fillStyle = rnd(2) ? 'rgba(255,255,255,.12)' : 'rgba(40,60,52,.09)'; x.fillRect(rnd(c.width), rnd(c.height), 2 * dpr, 2 * dpr); }
+  x.fillStyle = 'rgba(30,52,44,.6)'; x.font = `700 ${15 * dpr}px 'Instrument Sans',system-ui,sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('SCRATCH HERE', c.width / 2, c.height / 2);
+  c.dataset.init = '1';
+}
+function scratchRefresh() {
+  const b = myBal(), buy = $('#scBuy'), rev = $('#scReveal'); if (!buy) return;
+  if (SC.state === 'ready' && $('#scCanvas') && !$('#scCanvas').dataset.init && S.game === 'scratch') scInit();
+  buy.disabled = SC.state === 'ready' || SC.busy || b < SCRATCH.cost;
+  buy.textContent = SC.state === 'ready' ? 'Scratch the card first' : b < SCRATCH.cost ? 'Not enough Kin' : SC.state === 'done' ? `Buy another for ${SCRATCH.cost}` : `Buy a card for ${SCRATCH.cost}`;
+  rev.hidden = SC.state !== 'ready';
+  setHTML('#scStats', netHTML('scratch', 'Your cards'));
+  if (SC.state !== 'ready' && SC.freeze) { SC.freeze = false; S.freeze = null; }
+}
+acts.scBuy = async () => {
+  if (SC.state === 'ready' || SC.busy || !needWrite()) return;
+  const b = myBal(); if (b < SCRATCH.cost) return toast('You do not have enough Kin.', 'warn');
+  SC.busy = true; const buy = $('#scBuy'); if (buy) buy.disabled = true;
+  let pick = rnd(100), prize = 0; for (const [p, wt] of SCRATCH.prizes) { if (pick < wt) { prize = p; break; } pick -= wt; }
+  try {
+    if (prize !== SCRATCH.cost) {
+      const win = prize > SCRATCH.cost;
+      await put('ledger', rid('scr'), { ...(win ? { from: 'house', to: S.uid, amount: prize - SCRATCH.cost } : { from: S.uid, to: 'house', amount: SCRATCH.cost - prize }), kind: 'scratch', note: prize ? `Scratch card paid ${prize}` : 'Scratch card, no prize', prize, by: S.uid, ts: Date.now() });
+    }
+  } catch (e) { SC.busy = false; toast(errMsg(e), 'bad'); schedule(); return; }
+  SC.busy = false; SC.prize = prize; SC.state = 'ready'; SC.freeze = true; S.freeze = { bal: b - SCRATCH.cost };
+  scSave(); $('#scSub').textContent = 'Scratch the silver area. Clear about half to reveal.'; scInit(); scratchRefresh(); schedule();
+};
+acts.scReveal = () => scDone();
+function scDone() {
+  if (SC.state !== 'ready') return;
+  SC.state = 'done'; scSave();
+  const c = $('#scCanvas'), p = SC.prize, net = p - SCRATCH.cost;
+  if (c) { if (RM) c.hidden = true; else { c.style.transition = 'opacity .5s'; c.style.opacity = '0'; setTimeout(() => { c.hidden = true; c.style.transition = ''; }, 520); } }
+  const sub = $('#scSub');
+  if (sub) sub.innerHTML = p === 0 ? 'Not this time. Better luck on the next one.' : p === SCRATCH.cost ? 'You got your ticket money back.' : p < SCRATCH.cost ? `A small prize. You get ${fmt(p)} back.` : `<span class="stamp win">+${fmt(net)}</span><br>You won ${fmt(p)} Kin.`;
+  if (net > 0) { burst(Math.min(300, p * 2)); flyCoins({ n: 6, dir: 'in' }); }
+  SC.freeze = false; S.freeze = null; scratchRefresh(); schedule();
+}
+let scDown = false, scLast = null, scCheck = 0;
+function scDraw(e) {
+  const c = $('#scCanvas'); if (!c || SC.state !== 'ready') return;
+  const r = c.getBoundingClientRect(), k = c.width / r.width, x = (e.clientX - r.left) * k, y = (e.clientY - r.top) * k, ctx = c.getContext('2d');
+  ctx.globalCompositeOperation = 'destination-out'; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.lineWidth = 46 * k; ctx.beginPath();
+  if (scLast) ctx.moveTo(scLast.x, scLast.y); else ctx.moveTo(x - 0.1, y); ctx.lineTo(x, y); ctx.stroke(); scLast = { x, y };
+  const now = performance.now();
+  if (now - scCheck > 140) {
+    scCheck = now;
+    const t = document.createElement('canvas'); t.width = 48; t.height = 24; const tc = t.getContext('2d'); tc.drawImage(c, 0, 0, 48, 24);
+    const px = tc.getImageData(0, 0, 48, 24).data; let clear = 0; for (let i = 3; i < px.length; i += 4) if (px[i] < 100) clear++;
+    if (clear / (48 * 24) >= 0.5) scDone();
+  }
+}
+document.addEventListener('pointerdown', e => { if (e.target && e.target.id === 'scCanvas' && SC.state === 'ready') { scDown = true; scLast = null; try { e.target.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ } scDraw(e); } });
+document.addEventListener('pointermove', e => { if (scDown) scDraw(e); });
+const scUp = () => { scDown = false; scLast = null; };
+document.addEventListener('pointerup', scUp); document.addEventListener('pointercancel', scUp);
+function scRestore() {
+  if (SC.state !== 'idle' || !S.uid) return;
+  try { const v = JSON.parse(localStorage.getItem(scKey()) || 'null'); if (v && Number.isInteger(v.prize)) { SC.prize = v.prize; SC.state = 'ready'; } } catch (e) { /* optional */ }
+}
+function gamesRefresh() { scRestore(); gameSwitch(); diceRefresh(); scratchRefresh(); }
+
 
 /* ---------- modals ---------- */
 function profileModal(isNew) {
@@ -1267,7 +1675,7 @@ function profileModal(isNew) {
 }
 const amountQuick = (vals, field = 'amount') => `<div class="quick">${vals.map(v => `<button type="button" class="btn sm quiet" data-act="setAmt" data-v="${v}" data-f="${field}">${v}</button>`).join('')}</div>`;
 
-const acts = {}, forms = {};
+
 acts.closeModal = () => { closeModal(); S.onboarding = false; };
 acts.profile = () => profileModal(false);
 acts.signout = async () => { try { await S.signOut(); } finally { location.reload(); } };
@@ -1330,6 +1738,7 @@ acts.postJob = () => {
       <label class="f"><span>Details <span class="hint">Optional</span></span><textarea name="details" maxlength="200" placeholder="After dinner, including the pots."></textarea></label>
       <label class="f"><span>Pay <span class="hint">You have ${fmt(myBal())}. It is locked until the job is paid or cancelled.</span></span><input type="number" name="reward" min="1" max="9999" step="1" inputmode="numeric" placeholder="20"></label>
       ${amountQuick([10, 20, 30, 50], 'reward')}
+      <label class="f"><span>Repeat <span class="hint">It reposts itself when you open the app</span></span><select name="repeat"><option value="once">Just once</option><option value="day">Every day</option><option value="week">Every week</option></select></label>
       <p class="err" role="alert"></p><button class="btn" type="submit">Post job</button>
     </form>`);
 };
@@ -1340,7 +1749,13 @@ forms.job = async f => {
   if (reward < 1 || reward > 9999) return ferr(f, 'Set the pay between 1 and 9,999.');
   if (reward > myBal()) return ferr(f, `You only have ${fmt(myBal())} Kin.`);
   await busy(f, async () => {
-    const id = rid('c'), now = Date.now();
+    const id = rid('c'), now = Date.now(), rep = f.elements.repeat ? f.elements.repeat.value : 'once';
+    if (rep === 'day' || rep === 'week') {
+      const tid = rid('rt'), tpl = { posterId: S.uid, title, details, reward, every: rep, active: true, createdAt: now };
+      await put('recurring', tid, tpl);
+      try { await postRecurring({ ...tpl, id: tid }); } catch (e) { await S.db.doc(`recurring/${tid}`).delete().catch(() => {}); throw e; }
+      closeModal(); toast(`Job posted. It will repeat ${rep === 'day' ? 'every day' : 'every week'}.`, 'ok'); return;
+    }
     await put('ledger', `esc_${id}`, { from: S.uid, to: 'escrow', amount: reward, kind: 'escrow', note: title, ref: id, by: S.uid, ts: now });
     try { await put('chores', id, { title, details, reward, posterId: S.uid, workerId: null, status: 'open', createdAt: now, updatedAt: now }); }
     catch (e) { await S.db.doc(`ledger/esc_${id}`).delete().catch(() => {}); throw e; }
@@ -1508,7 +1923,7 @@ async function flipNow(power) {
   S.flipping = true; S.freeze = { bal: b };
   const fb = $('#flipBtn'), res = $('#flipResult'), stage = $('#stage'), spin = $('.spin', stage);
   fb.disabled = true; res.className = 'result'; res.textContent = 'In the air…';
-  $$('.side,.bet').forEach(x => (x.disabled = true));
+  $$('[data-game=flip] .side,[data-game=flip] .bet').forEach(x => (x.disabled = true));
   const result = tossResult(), win = result === side, id = rid('flip');
   const entry = win ? { from: 'house', to: S.uid } : { from: S.uid, to: 'house' };
   const write = put('ledger', id, { ...entry, amount: bet, kind: 'flip', note: `Called ${side}, landed ${result}`, by: S.uid, ts: Date.now() });
@@ -1516,7 +1931,7 @@ async function flipNow(power) {
   try { if (navigator.vibrate) navigator.vibrate(12); } catch (e) { /* ignore */ }
   const [w] = await Promise.allSettled([write, tossCoin(spin, result, { power, room, floor: $('#floor') })]);
   S.flipping = false; S.freeze = null;
-  $$('.side').forEach(x => (x.disabled = false));
+  $$('[data-game=flip] .side').forEach(x => (x.disabled = false));
   const pf = $('#pfill'); if (pf) pf.style.setProperty('--p', 0);
   const pm = $('#phint'); if (pm) pm.textContent = 'Tap to toss. Hold to throw higher.';
   if (w.status === 'rejected') {
@@ -1906,6 +2321,7 @@ function notify(name, rows) {
         else if (k === 'repay') toast(`${nameOf(e.from)} repaid you ${fmt(e.amount)}`, 'ok');
         else if (k === 'auctionpay') toast(`Your auction sold for ${fmt(e.amount)}${note}`, 'ok');
         else if (k === 'bidrel') toast(`You were outbid${note}. Your ${fmt(e.amount)} is back.`, 'warn');
+        else if (k === 'season') { toast(`You won the monthly prize: ${fmt(e.amount)} Kin${note}`, 'ok'); burst(120); }
         else if (k === 'jackpot') { toast(`You won the jackpot: ${fmt(e.amount)} Kin!`, 'ok'); burst(150); }
         else if (k === 'duel') { toast(`You won a duel against ${nameOf(e.from)}: +${fmt(e.amount)}`, 'ok'); burst(80); }
       } else if (e.from === me) {
@@ -1968,6 +2384,11 @@ function seedDemo(db) {
     set(`players/${id}`, { name, color, joinedAt: now - 9 * D }); L(`welcome_${id}`, 'mint', id, 100, 'welcome', '', id, now - 9 * D);
   });
   set('config/main', { ownerId: 'u_you' });
+  { const pm = new Date(now); pm.setDate(1); pm.setMonth(pm.getMonth() - 1); const t0 = pm.getTime() + 5 * D;
+    [['pm1', 'u_hamza', 40], ['pm2', 'u_zara', 25], ['pm3', 'u_hamza', 15]].forEach(([id, to, amt]) => L(`pay_${id}`, 'escrow', to, amt, 'payout', 'Old job', 'u_you', t0, id)); }
+  set('jars/jd1', { ownerId: 'u_you', amount: 40, weeks: 2, rate: 7, createdAt: now - 3 * D, unlockAt: now + 11 * D, status: 'locked' });
+  L('jl_jd1', 'u_you', 'escrow', 40, 'jarlock', 'Savings jar, 2 weeks', 'u_you', now - 3 * D, 'jd1');
+  set('recurring/rt1', { posterId: 'u_you', title: 'Take the bins out', details: 'Both bins, front gate.', reward: 10, every: 'week', active: true, createdAt: now - 8 * D });
   [1, 2].forEach(n => { const d = new Date(now - n * 7 * D); L(`allow_u_you_${weekKey(d)}`, 'mint', 'u_you', 50, 'allowance', '', 'u_you', now - n * 7 * D); });
   L('send_1', 'u_zara', 'u_you', 25, 'send', 'Thanks for the lift', 'u_zara', now - 2 * D);
   L('send_2', 'u_you', 'u_hamza', 10, 'send', 'Snacks', 'u_you', now - 1 * D);
