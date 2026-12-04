@@ -559,6 +559,7 @@ function validEntry(e) {
   if (!Number.isInteger(a) || a <= 0 || a > 1000000) return false;
   if (typeof e.from !== 'string' || typeof e.to !== 'string' || e.from === e.to) return false;
   const boss = S.config && S.config.ownerId, id = String(e.id || '');
+  if (banAt(e.by, e.ts) || (e.kind === 'send' && banAt(e.to, e.ts))) return false;
   if (e.from === 'mint') {
     if (e.kind === 'welcome') return e.to === e.by && id === `welcome_${e.to}` && a <= CFG.welcome;
     if (e.kind === 'daily') return e.to === e.by && id.startsWith(`daily_${e.to}_`) && /_\d{8}$/.test(id) && a <= CFG.dailyMax;
@@ -1155,6 +1156,7 @@ function renderBanners() {
   const b = [];
   if (S.demo) b.push(['', '<b>Demo mode.</b> Nothing here is saved or shared, because Firebase is not connected in this copy.']);
   else if (!S.canWrite) b.push(['', '<b>View only.</b> You can look around, but you need edit access to play. Ask the owner to invite you as a contributor.']);
+  b.push(...banBanners());
   if (S.slow && !S.demo) b.push(['bad', 'Still connecting to the family vault. Numbers may be out of date.']);
   if (S.err) b.push(['bad', S.err.code === 'permission-denied' ? 'The vault refused access. Check that the Firestore rules were published.' : 'Lost the connection to the vault. Reload the page to reconnect.']);
   let el = $('#banners'); if (!el) return;
@@ -1182,12 +1184,16 @@ function maybeSetup() {
   if (S.isOwner && !S.config && !S.cfgWriting) { S.cfgWriting = true; put('config', 'main', { ownerId: S.uid, createdAt: Date.now() }).catch(() => { S.cfgWriting = false; }); }
   if (S.canWrite && S.players[S.uid] && !S.ledger.some(e => e.id === `welcome_${S.uid}`) && !S.welcoming) { S.welcoming = true; put('ledger', `welcome_${S.uid}`, { from: 'mint', to: S.uid, amount: CFG.welcome, kind: 'welcome', note: '', by: S.uid, ts: Date.now() }).catch(() => { S.welcoming = false; }); }
   if (S.canWrite && !S.players[S.uid] && !S.onboarding) { S.onboarding = true; profileModal(true); }
-  if (S.players[S.uid]) { runRecurring(); awardSeasons(); }
+  if (S.players[S.uid] && !mySanction()) { runRecurring(); awardSeasons(); }
 }
 
 /* ---------- writes ---------- */
 const put = (col, id, data) => S.db.doc(`${col}/${id}`).set(data);
-function needWrite() { if (S.canWrite) return true; toast('You can look around but not play yet. Ask the owner for edit access.', 'warn'); return false; }
+function needWrite() {
+  if (!S.canWrite) { toast('You can look around but not play yet. Ask the owner for edit access.', 'warn'); return false; }
+  const sn = mySanction(); if (sn) { toast(`You are suspended ${banEnd(sn)}.${sn.reason ? ' Reason: ' + sn.reason + '.' : ''}`, 'bad'); return false; }
+  return true;
+}
 function errMsg(e) {
   const c = e && e.code;
   if (c === 'invalid_argument' || c === 'permission-denied') return 'You are not allowed to do that.';
@@ -1665,6 +1671,58 @@ function scRestore() {
 }
 function gamesRefresh() { scRestore(); gameSwitch(); diceRefresh(); scratchRefresh(); }
 
+/* ---------- sanctions: the owner can suspend a player for a while ---------- */
+const bansList = () => (S.config && Array.isArray(S.config.bans) ? S.config.bans : []);
+const banAt = (uid, ts) => bansList().find(b => b.uid === uid && num(ts) >= num(b.from) && (b.until == null || num(ts) < num(b.until))) || null;
+const isBanned = uid => !!banAt(uid, Date.now());
+const mySanction = () => (S.uid ? banAt(S.uid, Date.now()) : null);
+const banEnd = b => (b.until == null ? 'until the owner lifts it' : 'until ' + new Date(num(b.until)).toLocaleString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }));
+const BAN_DURS = [['1', '1 hour'], ['6', '6 hours'], ['24', '1 day'], ['72', '3 days'], ['168', '1 week'], ['forever', 'Until I lift it']];
+function banBanners() {
+  const out = [], now = Date.now(); let next = Infinity;
+  for (const b of bansList()) {
+    if (num(b.from) > now || (b.until != null && num(b.until) <= now)) { if (num(b.from) > now) next = Math.min(next, num(b.from)); continue; }
+    if (b.until != null) next = Math.min(next, num(b.until));
+    const why = b.reason ? ` Reason: ${esc(b.reason)}.` : '';
+    out.push(b.uid === S.uid ? ['bad', `<b>You are suspended ${esc(banEnd(b))}.</b> You can look around, but you cannot pay, spend, buy or play, and nobody can pay you.${why}`] : ['', `<b>${esc(nameOf(b.uid))} is suspended ${esc(banEnd(b))}.</b> Nobody can pay them while it lasts.${why}`]);
+  }
+  clearTimeout(S.banTimer); if (next < Infinity) S.banTimer = setTimeout(schedule, Math.min(2147483000, Math.max(500, next - now + 400)));
+  return out;
+}
+function sanctionHTML() {
+  const cands = Object.keys(S.players).filter(id => id !== S.uid), now = Date.now();
+  const active = bansList().filter(b => num(b.from) <= now && (b.until == null || num(b.until) > now));
+  return `<form class="form" data-form="sanction" novalidate style="margin-top:20px;padding-top:18px;border-top:1px solid var(--line)">
+    <h3 style="margin:0">Suspend a player</h3>
+    <p class="muted">While suspended they cannot spend, send, buy, bid or gamble, and nobody can pay them. They can still look around.</p>
+    ${cands.length ? `<label class="f">Player<select name="who">${cands.map(id => `<option value="${esc(id)}"${isBanned(id) ? ' disabled' : ''}>${esc(nameOf(id))}${isBanned(id) ? ' (suspended)' : ''}</option>`).join('')}</select></label>
+    <label class="f">For how long<select name="dur">${BAN_DURS.map(([v, l], i) => `<option value="${v}"${i === 2 ? ' selected' : ''}>${l}</option>`).join('')}</select></label>
+    <label class="f"><span>Reason <span class="hint">Optional, everyone can see it</span></span><input type="text" name="why" maxlength="80" placeholder="Cheated on the lottery" autocomplete="off"></label>
+    <p class="err" role="alert"></p><button class="btn danger" type="submit">Suspend</button>` : '<p class="muted">No other players yet.</p>'}
+    ${active.length ? `<div style="margin-top:14px">${active.map(b => `<div class="duel"><div class="tx"><b>${esc(nameOf(b.uid))}</b><small>${esc(banEnd(b))}${b.reason ? ' · ' + esc(b.reason) : ''}</small></div><button type="button" class="btn sm" data-act="liftBan" data-id="${esc(b.id)}">Lift</button></div>`).join('')}</div>` : ''}
+  </form>`;
+}
+forms.sanction = async f => {
+  if (!S.isOwner || !needWrite()) return;
+  const uid = f.elements.who && f.elements.who.value, dur = f.elements.dur.value, why = f.elements.why.value.trim().slice(0, 80);
+  if (!uid || uid === S.uid) return ferr(f, 'Pick a player.');
+  if (isBanned(uid)) return ferr(f, `${nameOf(uid)} is already suspended. Lift it first to change it.`);
+  const now = Date.now(), until = dur === 'forever' ? null : now + num(dur) * 36e5;
+  await busy(f, async () => {
+    const ref = S.db.doc('config/main'), rec = { id: rid('ban'), uid, from: now, until, reason: why };
+    if (S.config) await ref.update({ bans: [...bansList(), rec] }); else await ref.set({ ownerId: S.uid, createdAt: now, bans: [rec] });
+    closeModal(); toast(`${nameOf(uid)} is suspended ${banEnd(rec)}.`, 'warn');
+  });
+};
+acts.liftBan = ({ id }) => {
+  if (!S.isOwner || !needWrite()) return;
+  guard(async () => {
+    const now = Date.now();
+    await S.db.doc('config/main').update({ bans: bansList().map(b => (b.id === id && (b.until == null || num(b.until) > now) ? { ...b, until: now } : b)) });
+    closeModal(); toast('Suspension lifted.', 'ok');
+  });
+};
+
 
 /* ---------- modals ---------- */
 function profileModal(isNew) {
@@ -1693,7 +1751,7 @@ acts.shopTab = ({ v }) => { S.shop = v; schedule(); };
 
 acts.sendModal = () => {
   if (!needWrite()) return;
-  const others = Object.keys(S.players).filter(id => id !== S.uid);
+  const others = Object.keys(S.players).filter(id => id !== S.uid && !isBanned(id));
   openModal(`${mhead('Send Kin')}
     <form class="form" data-form="send" novalidate>
       ${others.length ? `<fieldset class="pickers"><legend class="sr">Send to</legend>${others.map(id => `<label class="pcard"><input type="radio" name="to" value="${esc(id)}">${avatar(id, 32)}<span class="n">${esc(nameOf(id))}</span></label>`).join('')}</fieldset>` : emptyBox('No one to send to yet', 'Share the link so your cousins can join.')}
@@ -1708,6 +1766,7 @@ forms.send = async f => {
   if (!needWrite()) return;
   const to = f.elements.to && f.elements.to.value, amt = num(f.elements.amount.value), note = f.elements.note.value.trim().slice(0, 60);
   if (!to) return ferr(f, 'Pick who to send to.');
+  if (isBanned(to)) return ferr(f, `${nameOf(to)} is suspended and cannot be paid right now.`);
   if (amt < 1) return ferr(f, 'Enter an amount of at least 1.');
   if (amt > myBal()) return ferr(f, `You only have ${fmt(myBal())} Kin.`);
   await busy(f, async () => { await put('ledger', rid('send'), { from: S.uid, to, amount: amt, kind: 'send', note, by: S.uid, ts: Date.now() }); flyCoins({ n: Math.min(8, 3 + Math.round(amt / 20)), dir: 'out' }); closeModal(); toast(`Sent ${fmt(amt)} to ${nameOf(to)}`, 'ok'); });
@@ -1846,6 +1905,7 @@ acts.delListing = async ({ id }) => { if (!needWrite()) return; await guard(asyn
 function buyConfirm(src, id) {
   if (!needWrite()) return;
   const it = src === 'perk' ? S.perks.find(x => x.id === id) : S.listings.find(x => x.id === id); if (!it) return;
+  if (src !== 'perk' && isBanned(it.sellerId)) return toast(`${nameOf(it.sellerId)} is suspended and cannot be paid right now.`, 'warn');
   const price = num(it.price), after = myBal() - price;
   openModal(`${mhead('Buy this?')}
     <div class="form"><div><h3>${esc(it.title)}</h3>${it.details ? `<p class="muted">${esc(it.details)}</p>` : ''}</div>
@@ -1975,6 +2035,7 @@ acts.cancelDuel = ({ id }) => { if (!needWrite()) return; guard(async () => { co
 acts.acceptDuel = async ({ id }) => {
   if (!needWrite()) return;
   const d0 = S.duels.find(x => x.id === id); if (!d0 || d0.challengerId === S.uid) return;
+  if (isBanned(d0.challengerId)) return toast(`${nameOf(d0.challengerId)} is suspended right now.`, 'warn');
   if (myBal() < d0.stake) return toast(`You need ${fmt(d0.stake)} Kin to take this duel.`, 'warn');
   if ((S.bal[d0.challengerId] || 0) < d0.stake) return toast(`${nameOf(d0.challengerId)} cannot cover that stake right now.`, 'warn');
   const ref = S.db.doc(`duels/${id}`);
@@ -2042,7 +2103,7 @@ acts.bankModal = () => {
     <form class="form" data-form="allowcfg" novalidate style="margin-top:20px;padding-top:18px;border-top:1px solid var(--line)">
       <label class="f"><span>Weekly allowance <span class="hint">Now ${fmt(allowAmt())}. Each player can claim once a week.</span></span><input type="number" name="allowance" min="1" max="${CFG.allowanceMax}" step="1" inputmode="numeric" value="${allowAmt()}"></label>
       <p class="err" role="alert"></p><button class="btn quiet" type="submit">Save allowance</button>
-    </form>`);
+    </form>${sanctionHTML()}`);
 };
 forms.bank = async (f, sub) => {
   if (!S.isOwner || !needWrite()) return;
@@ -2078,7 +2139,7 @@ function quoteText(f) {
 }
 acts.lendModal = () => {
   if (!needWrite()) return;
-  const others = Object.keys(S.players).filter(id => id !== S.uid);
+  const others = Object.keys(S.players).filter(id => id !== S.uid && !isBanned(id));
   const opts = (name, vals, def, fmtv) => `<fieldset class="pickers opts" style="grid-template-columns:repeat(${vals.length},1fr)"><legend class="lg">${name === 'rate' ? 'Interest per week' : 'Repay within'}</legend>${vals.map(v => `<label class="pcard"><input type="radio" name="${name}" value="${v}"${v === def ? ' checked' : ''}><span class="n">${fmtv(v)}</span></label>`).join('')}</fieldset>`;
   openModal(`${mhead('Lend Kin')}
     <form class="form" data-form="iou" novalidate>
@@ -2237,7 +2298,7 @@ acts.cancelAuction = ({ id }) => {
 };
 let settling = false;
 async function settleDue() {
-  if (settling || !S.canWrite || !S.uid || !COLS.every(c => S.loaded[c])) return;
+  if (settling || !S.canWrite || !S.uid || mySanction() || !COLS.every(c => S.loaded[c])) return;
   const now = Date.now();
   const due = S.auctions.filter(a => a.status === 'open' && num(a.endsAt) <= now && (a.sellerId === S.uid || a.topBidder === S.uid || S.isOwner));
   if (!due.length) return;
