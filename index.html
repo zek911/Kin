@@ -560,6 +560,7 @@ function validEntry(e) {
   if (typeof e.from !== 'string' || typeof e.to !== 'string' || e.from === e.to) return false;
   const boss = S.config && S.config.ownerId, id = String(e.id || '');
   if (banAt(e.by, e.ts) || (e.kind === 'send' && banAt(e.to, e.ts))) return false;
+  if ((GAMBLE_KINDS.has(e.kind) && blockAt(e.by, 'gamble', e.ts)) || (SHOP_KINDS.has(e.kind) && blockAt(e.by, 'shop', e.ts))) return false;
   if (e.from === 'mint') {
     if (e.kind === 'welcome') return e.to === e.by && id === `welcome_${e.to}` && a <= CFG.welcome;
     if (e.kind === 'daily') return e.to === e.by && id.startsWith(`daily_${e.to}_`) && /_\d{8}$/.test(id) && a <= CFG.dailyMax;
@@ -579,6 +580,7 @@ function validEntry(e) {
   if (e.kind === 'jarlock') return e.by === e.from && e.to === 'escrow';
   if (e.kind === 'jarback') return e.from === 'escrow' && e.by === e.to;
   if (e.kind === 'repay') return e.by === e.from && !SYS[e.to];
+  if (e.kind === 'collect') { const q = S.ious.find(x => x.id === e.ref); return !!q && q.lenderId === e.by && e.by === e.to && q.borrowerId === e.from && num(q.dueAt) > 0 && num(e.ts) > num(q.dueAt) && a <= 2 * num(q.principal); }
   return true;
 }
 function recompute() {
@@ -587,7 +589,7 @@ function recompute() {
   const bal = {}, repaid = {};
   for (const e of ok) {
     bal[e.from] = (bal[e.from] || 0) - e.amount; bal[e.to] = (bal[e.to] || 0) + e.amount;
-    if (e.kind === 'repay' && e.ref) repaid[e.ref] = (repaid[e.ref] || 0) + e.amount;
+    if ((e.kind === 'repay' || e.kind === 'collect') && e.ref) repaid[e.ref] = (repaid[e.ref] || 0) + e.amount;
   }
   S.bal = bal; S.repaid = repaid;
   const st = {}, g = id => st[id] || (st[id] = { jobs: 0, earned: 0, flipNet: 0, flips: 0 });
@@ -827,6 +829,7 @@ function line(e, mine) {
       case 'loanfund': return ['Locked for a loan offer', note];
       case 'loan': return ['Loan received', note];
       case 'repay': return [inc ? `Repayment from ${n(e.from)}` : `Repaid ${n(e.to)}`, note];
+      case 'collect': return [inc ? `Collected from ${n(e.from)}` : `${n(e.to)} collected an overdue IOU`, note];
       case 'bidhold': return ['Bid placed', note];
       case 'bidrel': return ['Bid returned, you were outbid', note];
       case 'auctionpay': return [`Auction sold: ${note}`, ''];
@@ -857,6 +860,7 @@ function line(e, mine) {
     case 'loanfund': return [`${n(e.from)} offered a loan`, note];
     case 'loan': return [`${n(e.to)} took a loan`, note];
     case 'repay': return [`${n(e.from)} repaid ${n(e.to)}`, note];
+    case 'collect': return [`${n(e.to)} collected an overdue IOU from ${n(e.from)}`, note];
     case 'bidhold': return [`${n(e.from)} bid ${a}`, note];
     case 'bidrel': return [`${n(e.to)} was outbid`, note];
     case 'auctionpay': return [`${n(e.to)} sold ${note} at auction`, ''];
@@ -942,8 +946,8 @@ function iousHTML() {
       chip = '<span class="chip taken">Offer</span>';
     } else if (q.status === 'active') {
       head = lender ? `${esc(nameOf(other))} owes you ${fmt(m.left)}` : `You owe ${esc(nameOf(other))} ${fmt(m.left)}`;
-      sub = `${m.overdue ? `Overdue by ${m.late} week${m.late === 1 ? '' : 's'}, interest still adding` : `Due ${dateText(q.dueAt)}`}${m.repaid ? `, ${fmt(m.repaid)} repaid` : ''}`;
-      acts = lender ? `<button class="btn sm danger" data-act="iouForgive" data-id="${id}" data-confirm="1">Forgive the rest</button>` : `<button class="btn sm pri" data-act="iouRepayModal" data-id="${id}">Repay</button>`;
+      sub = `${m.overdue ? `Overdue by ${m.late} week${m.late === 1 ? '' : 's'}, interest still adding` : `Due ${dateText(q.dueAt)}`}${m.repaid ? `, ${fmt(m.repaid)} repaid` : ''}${blockText(q) ? ` · ${blockText(q)}` : ''}`;
+      acts = lender ? `${m.overdue ? debtButtons(q, m) : ''}<button class="btn sm danger" data-act="iouForgive" data-id="${id}" data-confirm="1">Forgive the rest</button>` : `<button class="btn sm pri" data-act="iouRepayModal" data-id="${id}">Repay</button>`;
       chip = m.overdue ? '<span class="chip review">Overdue</span>' : '<span class="chip open">Active</span>';
     } else {
       const lab = { settled: 'Settled', declined: 'Declined', withdrawn: 'Withdrawn', forgiven: 'Forgiven' }[q.status] || q.status;
@@ -1156,7 +1160,7 @@ function renderBanners() {
   const b = [];
   if (S.demo) b.push(['', '<b>Demo mode.</b> Nothing here is saved or shared, because Firebase is not connected in this copy.']);
   else if (!S.canWrite) b.push(['', '<b>View only.</b> You can look around, but you need edit access to play. Ask the owner to invite you as a contributor.']);
-  b.push(...banBanners());
+  b.push(...banBanners(), ...debtBanners());
   if (S.slow && !S.demo) b.push(['bad', 'Still connecting to the family vault. Numbers may be out of date.']);
   if (S.err) b.push(['bad', S.err.code === 'permission-denied' ? 'The vault refused access. Check that the Firestore rules were published.' : 'Lost the connection to the vault. Reload the page to reconnect.']);
   let el = $('#banners'); if (!el) return;
@@ -1565,7 +1569,7 @@ function diceAnim(roll) {
   });
 }
 acts.rollDice = async () => {
-  if (S.rolling || !needWrite()) return;
+  if (S.rolling || !needGamble()) return;
   const d = { ...S.dice }, b = myBal(), profit = diceProfit(d.bet, d.chance);
   if (d.bet > b) return toast('You do not have enough Kin for that bet.', 'warn');
   if (profit < 1) return toast('That bet is too small for that chance.', 'warn');
@@ -1623,7 +1627,7 @@ function scratchRefresh() {
   if (SC.state !== 'ready' && SC.freeze) { SC.freeze = false; S.freeze = null; }
 }
 acts.scBuy = async () => {
-  if (SC.state === 'ready' || SC.busy || !needWrite()) return;
+  if (SC.state === 'ready' || SC.busy || !needGamble()) return;
   const b = myBal(); if (b < SCRATCH.cost) return toast('You do not have enough Kin.', 'warn');
   SC.busy = true; const buy = $('#scBuy'); if (buy) buy.disabled = true;
   let pick = rnd(100), prize = 0; for (const [p, wt] of SCRATCH.prizes) { if (pick < wt) { prize = p; break; } pick -= wt; }
@@ -1722,6 +1726,60 @@ acts.liftBan = ({ id }) => {
     closeModal(); toast('Suspension lifted.', 'ok');
   });
 };
+
+/* ---------- overdue debts: lender can collect and can block gambling or shopping ---------- */
+const GAMBLE_KINDS = new Set(['flip', 'dice', 'scratch', 'ticket', 'duel']);
+const SHOP_KINDS = new Set(['buy', 'bidhold']);
+const BLOCK_LABEL = { gamble: 'gambling', shop: 'shopping' };
+const blockEnd = (b, q) => Math.min(b.until == null ? Infinity : num(b.until), q.settledAt ? num(q.settledAt) : Infinity);
+const blockAt = (uid, kind, ts) => S.ious.some(q => q.borrowerId === uid && Array.isArray(q.blocks) && q.blocks.some(b => b.kind === kind && num(ts) >= num(b.from) && num(ts) < blockEnd(b, q)));
+const liveBlock = (q, kind) => q.status === 'active' && Array.isArray(q.blocks) && q.blocks.some(b => b.kind === kind && b.until == null);
+const myBlocker = kind => S.ious.find(q => q.borrowerId === S.uid && liveBlock(q, kind));
+function needGamble() {
+  if (!needWrite()) return false;
+  const q = myBlocker('gamble');
+  if (q) { toast(`${nameOf(q.lenderId)} blocked your gambling until you repay your overdue IOU.`, 'bad'); return false; }
+  return true;
+}
+function needShop() {
+  if (!needWrite()) return false;
+  const q = myBlocker('shop');
+  if (q) { toast(`${nameOf(q.lenderId)} blocked your shopping until you repay your overdue IOU.`, 'bad'); return false; }
+  return true;
+}
+const blockSig = q => ['gamble', 'shop'].filter(k => liveBlock(q, k)).join(',');
+const blockText = q => ['gamble', 'shop'].filter(k => liveBlock(q, k)).map(k => `${BLOCK_LABEL[k][0].toUpperCase()}${BLOCK_LABEL[k].slice(1)} blocked`).join(', ');
+function debtButtons(q, m) {
+  const id = esc(q.id), take = Math.min(m.left, S.bal[q.borrowerId] || 0);
+  const tog = k => `<button class="btn sm quiet" data-act="iouBlock" data-id="${id}" data-k="${k}">${liveBlock(q, k) ? 'Allow' : 'Block'} ${BLOCK_LABEL[k]}</button>`;
+  return `<button class="btn sm pri" data-act="iouCollect" data-id="${id}"${take < 1 ? ' disabled' : ''}>${take < 1 ? 'Nothing to collect' : `Collect ${fmt(take)}`}</button>${tog('gamble')}${tog('shop')}`;
+}
+function debtBanners() {
+  const out = [];
+  for (const q of S.ious) {
+    if (q.borrowerId !== S.uid || q.status !== 'active') continue;
+    const t = blockText(q); if (!t) continue;
+    out.push(['bad', `<b>${esc(nameOf(q.lenderId))} has blocked you: ${esc(t.toLowerCase())}.</b> Repay your overdue IOU to be let back in.`]);
+  }
+  return out;
+}
+acts.iouCollect = ({ id }) => iouOp(id, async (ref, q) => {
+  if (q.status !== 'active' || q.lenderId !== S.uid) return toast('Only the lender can collect this.', 'warn');
+  const m = iouMath(q); if (!m.overdue) return toast('This loan is not overdue yet.', 'warn');
+  const take = Math.min(m.left, S.bal[q.borrowerId] || 0);
+  if (take < 1) return toast(`${nameOf(q.borrowerId)} has nothing to collect right now.`, 'warn');
+  await put('ledger', rid('col'), { from: q.borrowerId, to: S.uid, amount: take, kind: 'collect', note: q.note || 'Overdue IOU', ref: id, by: S.uid, ts: Date.now() });
+  if (take >= m.left) await ref.update({ status: 'settled', settledAt: Date.now() });
+  flyCoins({ n: Math.min(8, 3 + Math.round(take / 20)), dir: 'in' });
+  toast(take >= m.left ? `Collected ${fmt(take)}. The debt is cleared.` : `Collected ${fmt(take)}. ${fmt(m.left - take)} is still owed.`, 'ok');
+});
+acts.iouBlock = ({ id, k }) => iouOp(id, async (ref, q) => {
+  if (!BLOCK_LABEL[k] || q.status !== 'active' || q.lenderId !== S.uid) return;
+  if (!iouMath(q).overdue) return toast('You can only block once the loan is overdue.', 'warn');
+  const now = Date.now(), list = Array.isArray(q.blocks) ? q.blocks : [], on = liveBlock(q, k);
+  await ref.update({ blocks: on ? list.map(b => (b.kind === k && b.until == null ? { ...b, until: now } : b)) : [...list, { kind: k, from: now, until: null }] });
+  toast(on ? `${nameOf(q.borrowerId)} can ${k === 'gamble' ? 'gamble' : 'shop'} again.` : `${nameOf(q.borrowerId)} can no longer ${k === 'gamble' ? 'gamble' : 'shop'} until they repay.`, on ? 'ok' : 'warn');
+});
 
 
 /* ---------- modals ---------- */
@@ -1903,7 +1961,7 @@ forms.listing = async f => {
 };
 acts.delListing = async ({ id }) => { if (!needWrite()) return; await guard(async () => { await S.db.doc(`listings/${id}`).delete(); toast('Listing removed.', 'ok'); }); };
 function buyConfirm(src, id) {
-  if (!needWrite()) return;
+  if (!needShop()) return;
   const it = src === 'perk' ? S.perks.find(x => x.id === id) : S.listings.find(x => x.id === id); if (!it) return;
   if (src !== 'perk' && isBanned(it.sellerId)) return toast(`${nameOf(it.sellerId)} is suspended and cannot be paid right now.`, 'warn');
   const price = num(it.price), after = myBal() - price;
@@ -1942,6 +2000,7 @@ async function purchase(src, id) {
   });
 }
 acts.confirmBuy = async ({ src, id, t }, el) => {
+  if (!needShop()) return;
   el.disabled = true;
   const r = await guard(() => purchase(src, id));
   if (r === false) { el.disabled = false; return; }
@@ -1957,7 +2016,7 @@ acts.bet = ({ v }) => { if (S.flipping) return; S.flip.bet = num(v); schedule();
 /* coin toss: press and hold to charge the throw, release to toss. A quick tap is a gentle toss. */
 const CH = { on: false, t0: 0, p: 0, raf: 0 };
 function flipStart() {
-  if (S.flipping || CH.on || !needWrite()) return;
+  if (S.flipping || CH.on || !needGamble()) return;
   const { bet } = S.flip, b = myBal();
   if (bet > b) return toast('You do not have enough Kin for that bet.', 'warn');
   if (bet > CFG.maxBet) return toast(`Max bet is ${CFG.maxBet}.`, 'warn');
@@ -2013,7 +2072,7 @@ async function flipNow(power) {
 
 /* duels */
 acts.duelModal = () => {
-  if (!needWrite()) return;
+  if (!needGamble()) return;
   openModal(`${mhead('Challenge someone')}
     <form class="form" data-form="duel" novalidate>
       <p class="muted">Pick a side and a stake. Whoever takes the duel gets the other side. Winner takes the stake.</p>
@@ -2025,7 +2084,7 @@ acts.duelModal = () => {
       <p class="err" role="alert"></p><button class="btn" type="submit">Post duel</button></form>`);
 };
 forms.duel = async f => {
-  if (!needWrite()) return;
+  if (!needGamble()) return;
   const side = f.elements.side.value, stake = num(f.elements.stake.value);
   if (stake < 1 || stake > CFG.maxBet) return ferr(f, `Stake must be between 1 and ${CFG.maxBet}.`);
   if (stake > myBal()) return ferr(f, `You only have ${fmt(myBal())} Kin.`);
@@ -2033,7 +2092,7 @@ forms.duel = async f => {
 };
 acts.cancelDuel = ({ id }) => { if (!needWrite()) return; guard(async () => { const ref = S.db.doc(`duels/${id}`); await lease(ref, async () => { const d = (await ref.get()).data(); if (d && d.status === 'open' && d.challengerId === S.uid) await ref.update({ status: 'cancelled' }); }); }); };
 acts.acceptDuel = async ({ id }) => {
-  if (!needWrite()) return;
+  if (!needGamble()) return;
   const d0 = S.duels.find(x => x.id === id); if (!d0 || d0.challengerId === S.uid) return;
   if (isBanned(d0.challengerId)) return toast(`${nameOf(d0.challengerId)} is suspended right now.`, 'warn');
   if (myBal() < d0.stake) return toast(`You need ${fmt(d0.stake)} Kin to take this duel.`, 'warn');
@@ -2061,7 +2120,7 @@ acts.acceptDuel = async ({ id }) => {
 /* jackpot */
 acts.tix = ({ v }) => { S.tickets = Math.min(10, Math.max(1, S.tickets + num(v))); schedule(); };
 acts.buyTickets = async () => {
-  if (!needWrite()) return;
+  if (!needGamble()) return;
   const q = S.tickets, cost = q * CFG.ticket;
   if (cost > myBal()) return toast('You do not have enough Kin for that.', 'warn');
   await guard(async () => { await put('ledger', rid('tix'), { from: S.uid, to: 'pot', amount: cost, kind: 'ticket', note: `${q} ticket${q === 1 ? '' : 's'}`, ref: roundId(), by: S.uid, ts: Date.now() }); toast(`Bought ${q} ticket${q === 1 ? '' : 's'}. Good luck.`, 'ok'); });
@@ -2277,7 +2336,7 @@ async function bidFlow(id, amt) {
 }
 acts.quickBid = async ({ id }, el) => { const a = S.auctions.find(x => x.id === id); if (!a) return; el.disabled = true; await bidFlow(id, minBid(a)); el.disabled = false; };
 acts.bidModal = ({ id }) => {
-  if (!needWrite()) return;
+  if (!needShop()) return;
   const a = S.auctions.find(x => x.id === id); if (!a) return; const min = minBid(a);
   openModal(`${mhead(`Bid on ${esc(a.title)}`)}
     <form class="form" data-form="bid" data-id="${esc(id)}" novalidate>
@@ -2288,6 +2347,7 @@ acts.bidModal = ({ id }) => {
     </form>`);
 };
 forms.bid = async f => {
+  if (!needShop()) return;
   const id = f.dataset.id, amt = num(f.elements.amount.value);
   if (amt < 1) return ferr(f, 'Enter a bid.');
   await busy(f, async () => { const r = await guard(() => placeBid(id, amt)); if (r === false) return; if (typeof r === 'string') return ferr(f, r); flyCoins({ n: 4, dir: 'out' }); closeModal(); toast(`You lead with ${fmt(amt)}.`, 'ok'); });
@@ -2375,9 +2435,10 @@ setInterval(() => {
 }, 1000);
 
 /* ---------- live data + notifications ---------- */
-const seen = {};
+const seen = {}, seenBlocks = {};
 function notify(name, rows) {
   const prev = seen[name], me = S.uid;
+  if (name === 'ious') setTimeout(() => rows.forEach(q => { seenBlocks[q.id] = blockSig(q); }), 0);
   if (name === 'ledger') {
     if (prev && me) for (const e of rows) {
       if (prev.has(e.id) || e.by === me || Date.now() - num(e.ts) > 120000 || !validEntry(e)) continue;
@@ -2395,6 +2456,7 @@ function notify(name, rows) {
       } else if (e.from === me) {
         if (k === 'duel') toast(`You lost a duel to ${nameOf(e.to)}: −${fmt(e.amount)}`, 'bad');
         else if (k === 'fine') toast(`The Bank fined you ${fmt(e.amount)} Kin${note}`, 'bad');
+        else if (k === 'collect') toast(`${nameOf(e.to)} collected ${fmt(e.amount)} from you for an overdue IOU`, 'bad');
       }
     }
     seen[name] = new Set(rows.map(r => r.id));
@@ -2413,6 +2475,7 @@ function notify(name, rows) {
       if (old === 'offered' && q.status === 'active' && q.lenderId === me) toast(`${nameOf(q.borrowerId)} accepted your loan of ${fmt(q.principal)}.`, 'ok');
       if (old === 'offered' && q.status === 'declined' && q.lenderId === me) toast(`${nameOf(q.borrowerId)} declined your loan offer.`, 'warn');
       if (old === 'active' && q.status === 'forgiven' && q.borrowerId === me) toast(`${nameOf(q.lenderId)} forgave your debt.`, 'ok');
+      if (q.borrowerId === me && seenBlocks[q.id] !== undefined && seenBlocks[q.id] !== blockSig(q)) toast(blockSig(q) ? `${nameOf(q.lenderId)} blocked your ${blockSig(q).split(',').map(k => BLOCK_LABEL[k]).join(' and ')} until you repay.` : `${nameOf(q.lenderId)} lifted the block on you.`, blockSig(q) ? 'bad' : 'ok');
     }
     seen[name] = new Map(rows.map(r => [r.id, r.status]));
   } else if (name === 'auctions') {
